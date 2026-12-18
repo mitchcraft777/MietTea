@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MietTea</title>
+<meta name="theme-color" content="#1f2f45">
+<meta name="description" content="Nebenkostenabrechnung für ein Haus mit zwei Wohnungen, Pellets und Wärmepumpe. Alle Daten bleiben auf dem Gerät.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MietTea">
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--ink:#1c1c1c;--mute:#5f6468;--line:#e3e6ea;--slate:#3d5a80;--navy:#1f2f45;--coral:#e76f51;--tint:#eef3f9;--peach:#fdebe6;--red:#c0283d;--green:#1f6b4b;--gtint:#e3f3ec;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",Roboto,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+.app{display:grid;grid-template-columns:200px minmax(0,1fr);height:100dvh}
+.rail{background:var(--navy);color:#c9d6e6;padding:calc(14px + env(safe-area-inset-top)) 10px 14px;display:flex;flex-direction:column;gap:3px;overflow-y:auto}
+.logo{display:flex;align-items:center;gap:10px;color:#fff;font-weight:600;font-size:16px;margin:2px 8px 16px}
+.logo img{width:32px;height:32px;border-radius:9px}
+.nv{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:12px;font:inherit;font-size:14.5px;color:inherit;background:none;border:0;cursor:pointer;text-align:left;width:100%;min-height:44px}
+.nv:hover{background:rgba(255,255,255,.08)}
+.nv.on{background:var(--slate);color:#fff}
+.priv{font-size:10.5px;color:#8fa2bb;margin:12px 12px 2px;letter-spacing:.05em;text-transform:uppercase;border-top:1px solid rgba(255,255,255,.14);padding-top:12px}
+.off{margin-top:auto;font-size:11.5px;color:#9fb0c6;display:flex;align-items:center;gap:7px;padding:10px 12px 0}
+.dot{width:8px;height:8px;border-radius:50%;background:#7fc8a9;display:inline-block;flex:none}
+main{overflow-y:auto;padding:calc(18px + env(safe-area-inset-top)) clamp(16px,2.6vw,32px) 40px}
+@media(max-width:900px){.app{grid-template-columns:68px minmax(0,1fr)}.nv span,.logo span,.priv,.off span{display:none}.nv{justify-content:center;padding:12px 0}.logo{justify-content:center;margin:2px 0 14px}.priv{display:block;font-size:0;padding-top:8px;margin:8px 6px 2px}}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.top h1{margin:0;font-size:24px;font-weight:600}
+.pill{font-size:12.5px;background:#fff;border-radius:999px;padding:5px 12px;color:var(--slate);display:inline-flex;align-items:center;gap:6px}
+.cd{background:var(--card);border-radius:18px;padding:16px 18px;margin-bottom:14px;box-shadow:0 1px 0 var(--line)}
+.cd>h2,.cd>.h{font-size:15.5px;font-weight:600;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.cd>h2 small{font-weight:400;color:var(--mute);font-size:12.5px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media(max-width:1100px){.g2.wrap{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.g3,.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.f{display:block;font-size:12.5px;color:var(--mute);font-weight:500}
+.f input,.f select,.sel{display:block;width:100%;font:inherit;font-size:15px;min-height:42px;margin-top:3px;padding:7px 10px;border:1.5px solid #cfdcea;border-radius:11px;background:#f8fafc;color:var(--ink)}
+.f input:focus,.f select:focus,.sel:focus{outline:none;border-color:var(--slate);box-shadow:0 0 0 3px #d5e1ee}
+.f input.num{text-align:right;font-variant-numeric:tabular-nums}
+.f.wide{grid-column:1/-1}
+.f.abl-d{min-width:180px}
+.sw{display:flex;align-items:center;gap:10px;font-size:14px;cursor:pointer;padding:6px 0}
+.sw input{appearance:none;-webkit-appearance:none;width:44px;height:26px;border-radius:13px;background:#c3cad3;position:relative;flex:none;margin:0;cursor:pointer;transition:.15s}
+.sw input::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.15s}
+.sw input:checked{background:var(--slate)}.sw input:checked::after{left:21px}
+.btn{font:inherit;font-size:14px;font-weight:600;min-height:42px;padding:8px 16px;border-radius:999px;border:1.5px solid var(--navy);background:#fff;color:var(--navy);cursor:pointer;display:inline-flex;align-items:center;gap:7px}
+.btn.acc{background:var(--coral);border-color:var(--coral);color:#fff}
+.btn.dark{background:var(--slate);border-color:var(--slate);color:#fff}
+.btn.ghost{border-style:dashed;border-color:#b9c6d6;color:var(--slate);width:100%;justify-content:center;border-radius:14px}
+.btn.sm{min-height:34px;padding:4px 12px;font-size:13px}
+.x{font:inherit;width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:none;color:#8a9199;font-size:20px;cursor:pointer;flex:none}
+.x:hover{color:var(--red);border-color:var(--red)}
+.cam{width:40px;height:40px;border-radius:50%;border:0;background:#e3ecf5;color:var(--slate);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
+.cam.ok{background:var(--gtint);color:var(--green)}
+.seg{display:inline-flex;background:#e8edf3;border-radius:999px;padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{font:inherit;font-size:13.5px;border:0;background:none;color:var(--slate);border-radius:999px;padding:7px 14px;cursor:pointer;min-height:36px}
+.seg button.on{background:var(--slate);color:#fff}
+.hint{font-size:12.5px;color:var(--mute);margin:6px 0 0}
+.calc{background:var(--tint);border-radius:12px;padding:10px 14px;margin-top:12px;font-size:14px}
+.calc .r{border-color:#d9e3ee}
+.r{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
+.r:last-child{border-bottom:0}
+.r b{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.k{background:#fff;border-radius:16px;padding:12px 14px;border-top:5px solid var(--c,var(--slate))}
+.k small{display:block;font-size:12.5px;color:var(--mute)}
+.k b{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+@media(max-width:700px){.kp{grid-template-columns:minmax(0,1fr)}}
+.chip{font-size:11.5px;border-radius:999px;padding:2px 9px;background:#e3ecf5;color:#2c4463;white-space:nowrap;font-weight:500}
+.chip.c{background:var(--peach);color:#9a3a20}.chip.g{background:var(--gtint);color:var(--green)}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th{font-size:11.5px;color:var(--mute);font-weight:500;text-align:left;padding:4px 6px}
+.tbl td{padding:6px;border-top:1px solid var(--line);vertical-align:middle}
+.tbl .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tbl input,.tbl select{width:100%;font:inherit;font-size:14.5px;min-height:40px;padding:6px 9px;border:1.5px solid #cfdcea;border-radius:10px;background:#f8fafc}
+.tbl input.num{text-align:right}
+.tbl .sw input{width:44px;min-height:0;height:26px;padding:0;border:0;border-radius:13px;background:#c3cad3}
+.tbl .sw input:checked{background:var(--slate)}
+.tbl select.d{background:var(--peach);border-color:#f0b8a8;color:#9a3a20}
+.mn b{display:block;font-weight:600}
+.scroll{overflow-x:auto}
+.house{width:100%;max-width:640px;display:block;margin:0 auto;color:var(--ink)}
+.chk{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
+.chk:last-child{border:0}
+.chk .ic{flex:none;margin-top:1px}
+.chk.ok .ic{color:var(--green)}.chk.warn .ic{color:#c4512f}.chk.info .ic{color:var(--slate)}
+.banner{background:var(--peach);border-radius:16px;padding:12px 16px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;font-size:14px}
+.res{background:var(--peach);border-radius:16px;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.big{font-size:30px;font-weight:600;color:#c4512f;font-variant-numeric:tabular-nums}
+.sw-dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:7px}
+.silo{display:flex;gap:16px;align-items:center}
+.ic{display:inline-block;vertical-align:middle}
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:var(--navy);color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:.2s;z-index:30;max-width:90vw;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%)}
+#viewer{position:fixed;inset:0;background:rgba(15,22,32,.88);display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;z-index:20;padding:20px}
+#viewer.show{display:flex}
+#viewer img{max-width:100%;max-height:75vh;border-radius:12px}
+/* Brief */
+.paper{background:#fff;color:#111;border-radius:6px;box-shadow:0 20px 50px -25px rgba(0,30,40,.45),0 0 0 1px #e3e7e5;padding:clamp(18px,4vw,48px) clamp(18px,4.5vw,54px);font-size:14px;line-height:1.5}
+.paper h2{font-size:20px;margin:24px 0 6px}
+.paper h3{font-size:14.5px;margin:20px 0 6px;padding-bottom:4px;border-bottom:2px solid #111}
+.paper .letter{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px}
+.paper .addr{min-height:90px}
+.paper .sender{font-size:10px;color:#777;text-decoration:underline}
+.paper .info{font-size:12.5px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;align-content:start}
+.paper .info span{color:#666}
+.paper .lh{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:26px;gap:12px}
+.paper .lh b{font-size:16px}
+.paper .lh i{font-style:normal;font-size:12px;color:#666;text-align:right}
+.paper table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+.paper th,.paper td{text-align:left;padding:5px 8px 5px 0;border-bottom:1px solid #e2e2e2;vertical-align:top}
+.paper th{font-size:11.5px;color:#666;font-weight:500}
+.paper td.n,.paper th.n{text-align:right;white-space:nowrap}
+.paper tr.sum td{border-top:1.5px solid #111;border-bottom:0;font-weight:700}
+.paper .small{font-size:11.5px;color:#666}
+.paper .result{display:flex;justify-content:space-between;align-items:center;background:#eef3f9;border-left:5px solid #3d5a80;padding:10px 14px;margin:14px 0;font-size:15px}
+.paper .result.pay{background:#fdebe6;border-color:#e76f51}
+.paper .result b{font-size:20px}
+.paper .ph{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+.paper .ph figure{margin:0;font-size:10.5px;color:#555}
+.paper .ph img{width:100%;border:1px solid #ddd;border-radius:4px}
+#printArea{display:none}
+@page{size:A4;margin:16mm 15mm}
+@media print{
+ body{background:#fff}
+ .app,#toast,#viewer{display:none!important}
+ #printArea{display:block}
+ #printArea .paper{box-shadow:none;padding:0;border-radius:0;font-size:10.5pt}
+ #printArea .paper+.paper{break-before:page}
+ #printArea tr,#printArea .result{break-inside:avoid}
+ #printArea h3{break-after:avoid}
+}
+</style>
+</head>
+<body>
+<div class="app">
+ <nav class="rail" id="rail" aria-label="Bereiche">
+  <div class="logo"><img src="icon-192.png" alt=""><span>MietTea</span></div>
+  <button class="nv" data-v="uebersicht"></button>
+  <button class="nv" data-v="ablesen"></button>
+  <button class="nv" data-v="wohnungen"></button>
+  <button class="nv" data-v="heizung"></button>
+  <button class="nv" data-v="kosten"></button>
+  <button class="nv" data-v="abrechnung"></button>
+  <div class="priv">nur für dich</div>
+  <button class="nv" data-v="strom"></button>
+  <button class="nv" data-v="daten"></button>
+  <div class="off" style="flex-direction:column;align-items:flex-start;gap:4px"><span style="display:flex;gap:7px;align-items:center"><i class="dot"></i><span id="saveTxt">Auf dem Tablet gespeichert</span></span><span style="display:flex;gap:7px;align-items:center;opacity:.8"><i class="dot" style="background:#8fa2bb"></i><span id="offTxt">nur auf diesem Gerät</span></span></div>
+ </nav>
+ <main id="main"></main>
+</div>
+<div id="printArea"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="viewer" role="dialog" aria-label="Foto"><img id="vImg" alt="Foto vom Zähler"><div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button class="btn" data-act="vNew">Neu aufnehmen</button><button class="btn" data-act="vDel">Foto löschen</button><button class="btn acc" data-act="vClose">Schließen</button></div></div>
+<input type="file" id="photoIn" accept="image/*" capture="environment" hidden>
+<input type="file" id="loadIn" accept="application/json,.json" hidden>
+
+<script>
+'use strict';
+const VERSION='1.2';
+const LS='nebenkosten-v1';
+const $=i=>document.getElementById(i);
+const clone=o=>JSON.parse(JSON.stringify(o));
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pn=v=>{if(typeof v==='number')return isFinite(v)?v:null;let s=String(v??'').trim().replace(/[\s€%]/g,'');if(!s)return null;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(/^-?\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');const n=parseFloat(s);return isFinite(n)?n:null};
+const num=v=>pn(v)??0;
+const r2=v=>Math.round(v*100)/100;
+const fv=v=>v==null||v===''?'':String(v).replace('.',',');
+const eurF=new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'});
+const E=v=>eurF.format(Math.round((v||0)*100)/100+0);
+const N=(v,d=0)=>new Intl.NumberFormat('de-DE',{maximumFractionDigits:d,minimumFractionDigits:d}).format(v||0);
+const P=v=>N(v*100,1)+' %';
+const pd=s=>{if(!s)return null;const[a,b,c]=String(s).split('-').map(Number);return a&&b&&c?new Date(a,b-1,c):null};
+const days=(a,b)=>a&&b&&b>=a?Math.round((b-a)/864e5)+1:0;
+const fd=s=>{const d=pd(s);return d?d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'}):'–'};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const get=(o,p)=>p.split('.').reduce((a,k)=>a==null?a:a[k],o);
+const set=(o,p,v)=>{const ks=p.split('.');const l=ks.pop();ks.reduce((a,k)=>a[k],o)[l]=v};
+const uname=(u,i)=>u.name||'Wohnung '+(i+1);
+const ownL=()=>{const i=D.units.findIndex(u=>u.eigen);return (i<0?'eigene Wohnung':uname(D.units[i],i))+' + Keller'};
+
+/* ---------- Symbole ---------- */
+const ICONS={
+ uebersicht:'M5 12H3l9-9 9 9h-2M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7M9 21v-6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v6',
+ ablesen:'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M13.4 10.6L16 8M7 12a5 5 0 0 1 5-5',
+ wohnungen:'M3 21h18M5 21V7l8-4v18M19 21V11l-6-4M9 9v.01M9 12v.01M9 15v.01M9 18v.01',
+ heizung:'M12 12c2-2.96 0-7-1-8 0 3.04-1.77 4.74-3 6-1.22 1.27-2 3.27-2 5a6 6 0 1 0 12 0c0-1.5-1.06-3.86-2-5-1.79 3-2.8 3-4 2z',
+ kosten:'M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16l-3-2-2 2-2-2-2 2-2-2-3 2M9 7h6M9 11h6M13 15h2',
+ abrechnung:'M14 3v4a1 1 0 0 0 1 1h4M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2zM9 9h1M9 13h6M9 17h6',
+ strom:'M13 3v7h6l-8 11v-7H5l8-11',
+ daten:'M4 6a8 3 0 1 0 16 0a8 3 0 1 0-16 0M4 6v6a8 3 0 0 0 16 0V6M4 12v6a8 3 0 0 0 16 0v-6',
+ camera:'M5 7h1a2 2 0 0 0 2-2a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1a2 2 0 0 0 2 2h1a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2M9 13a3 3 0 1 0 6 0a3 3 0 1 0-6 0',
+ check:'M5 12l5 5L20 7',
+ printer:'M17 17h2a2 2 0 0 0 2-2v-4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h2M17 9V5a2 2 0 0 0-2-2H9a2 2 0 0 0-2 2v4M7 13h10v8H7z',
+ plus:'M12 5v14M5 12h14',
+ lock:'M5 13a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM8 11V7a4 4 0 1 1 8 0v4',
+ download:'M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2M7 11l5 5 5-5M12 4v12',
+ upload:'M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2M7 9l5-5 5 5M12 4v12',
+ warn:'M12 9v4M12 17h.01M10.24 3.96L2.21 17.5a2 2 0 0 0 1.76 3h16.06a2 2 0 0 0 1.76-3L13.76 3.96a2 2 0 0 0-3.52 0z',
+ ok:'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M9 12l2 2 4-4',
+ info:'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M12 9h.01M11 12h1v4h1'
+};
+const ic=(n,s=20)=>`<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICONS[n]}"/></svg>`;
+const NAV={uebersicht:'Übersicht',ablesen:'Ablesen',wohnungen:'Wohnungen',heizung:'Heizung',kosten:'Betriebskosten',abrechnung:'Abrechnung',strom:'Mein Strom',daten:'Daten & Jahr'};
+document.querySelectorAll('.nv').forEach(b=>{b.innerHTML=ic(b.dataset.v)+`<span>${NAV[b.dataset.v]}</span>`;b.title=NAV[b.dataset.v]});
+
+/* ---------- Daten ---------- */
+const KONTAKT='Verbraucherzentrale Energieberatung: 0800 809 802 400 (kostenfrei), www.verbraucherzentrale-energieberatung.de';
+const MET=()=>({nr:'',a:null,n:null});
+const CONTRACT=()=>({nr:'',z0:null,z1:null,z2:null,p0:null,p1:null,g0:null,g1:null,bon:false,bv:null});
+const UNIT=(name,eigen)=>({name,eigen,mieter:'',anrede:'',str:'',ort:'',fl:null,pers:null,ein:'',aus:'',vz:null,mon:12,vjHz:null,vjK:null,vm:{name:'',str:'',ort:'',kontakt:'',bank:''},m:{ww:MET(),kw:MET(),wmz:MET()}});
+const TEMPLATE={
+ meta:{vermieter:'',vStr:'',vOrt:'',vKontakt:'',objekt:'',von:'',bis:'',datum:'',ablese:'',bank:'',frist:30,ziel:'',gmode:'ueb',vmon:''},
+ units:[UNIT('Erdgeschoss',false),UNIT('Obergeschoss',true)],
+ haus:{hw:MET()},
+ pel:{anfKg:null,anfEur:null,endKg:null,k:[]},
+ strom:{hs:CONTRACT(),hz:CONTRACT(),ks:{on:true,nr:'Steckdosen-Messgerät',a:null,n:null,unit:0},take:{h:true,k:false,o:false}},
+ hn:[],
+ hk:{vp:70,selbst:true,mode:'formel',tw:60,hi:4.9,eta:90,jaz:3.2,qH:null,qW:null,wwp:18},
+ k:[],
+ info:{on:false,co2p:20,co2s:380,kontakt:KONTAKT}
+};
+const KEYS={flaeche:'nach Wohnfläche',personen:'nach Personen',einheiten:'nach Wohnungen',wasser:'nach Wasserzählern',d0:'direkt: nur Erdgeschoss',d1:'direkt: nur Obergeschoss'};
+function sample(){
+ const y=clone(TEMPLATE);
+ y.meta={vermieter:'Vorname Nachname',vStr:'Musterstraße 1',vOrt:'12345 Musterstadt',vKontakt:'',objekt:'Musterstraße 1, 12345 Musterstadt',von:'2025-01-01',bis:'2025-12-31',datum:today(),ablese:'2025-12-31',bank:'',frist:30};
+ Object.assign(y.units[0],{mieter:'Familie Muster',anrede:'Sehr geehrte Familie Muster,',str:'Musterstraße 1',ort:'12345 Musterstadt',fl:85,pers:3,vz:300,mon:12,vjHz:10400,vjK:2310,
+  m:{ww:{nr:'4471-11',a:38.412,n:51.23},kw:{nr:'4471-12',a:112.806,n:180.5},wmz:{nr:'88213',a:24180,n:33980}}});
+ Object.assign(y.units[1],{fl:70,pers:2,vz:0,mon:12,vjHz:6900,m:{ww:{nr:'4471-21',a:29.95,n:41.2},kw:{nr:'4471-22',a:86.115,n:140.3},wmz:{nr:'88214',a:19870,n:26300}}});
+ y.haus.hw={nr:'1029334',a:1802.4,n:1954.4};
+ y.pel={anfKg:1200,anfEur:372,endKg:1800,k:[{d:'2025-03-14',kg:3000,eur:1020},{d:'2025-10-09',kg:2500,eur:875}]};
+ y.strom.hs={nr:'1EBZ0071',z0:58200,z1:59480,z2:61940,p0:32.5,p1:30.9,g0:12.5,g1:13.9,bon:false,bv:null};
+ y.strom.hz={nr:'1EBZ0100',z0:41230,z1:42610,z2:44650,p0:28.4,p1:27.1,g0:9.5,g1:9.9,bon:false,bv:null};
+ Object.assign(y.strom.ks,{a:112.4,n:268.9});
+ y.hn=[{n:'Wartung Pelletkessel',b:280,p:80},{n:'Wartung Wärmepumpe',b:160,p:80},{n:'Schornsteinfeger, Emissionsmessung',b:95,p:100},{n:'Miete Wärme- und Wasserzähler',b:95,p:0}];
+ y.k=[{n:'Grundsteuer (Bescheid Erdgeschoss)',b:238.4,s:'d0',p:0},{n:'Müllabfuhr (Bescheid Erdgeschoss)',b:186,s:'d0',p:0},{n:'Wasser und Abwasser',b:685,s:'wasser',p:0},{n:'Niederschlagswasser',b:120,s:'flaeche',p:0},{n:'Gebäudeversicherung',b:720,s:'flaeche',p:0},{n:'Haftpflichtversicherung',b:110,s:'flaeche',p:0},{n:'Wartung Rauchwarnmelder',b:60,s:'einheiten',p:80}];
+ return y;
+}
+function blankYear(y){
+ const t=clone(TEMPLATE);
+ t.meta={...t.meta,von:`${y}-01-01`,bis:`${y}-12-31`,ablese:`${y}-12-31`};
+ t.hn=['Wartung Pelletkessel','Wartung Wärmepumpe','Schornsteinfeger, Emissionsmessung','Miete Wärme- und Wasserzähler'].map(n=>({n,b:null,p:0}));
+ t.k=[['Grundsteuer (Bescheid Erdgeschoss)','d0'],['Müllabfuhr (Bescheid Erdgeschoss)','d0'],['Wasser und Abwasser','wasser'],['Niederschlagswasser','flaeche'],['Gebäudeversicherung','flaeche'],['Haftpflichtversicherung','flaeche'],['Wartung Rauchwarnmelder','einheiten']].map(([n,s])=>({n,b:null,s,p:0}));
+ return t;
+}
+function fill(t,tpl){ // fehlende Felder aus der Vorlage ergänzen
+ for(const k in tpl){
+  if(t[k]===undefined)t[k]=clone(tpl[k]);
+  else if(tpl[k]&&typeof tpl[k]==='object'&&!Array.isArray(tpl[k])&&t[k]&&typeof t[k]==='object')fill(t[k],tpl[k]);
+ }
+ return t;
+}
+function normYear(y){
+ fill(y,TEMPLATE);
+ y.units=y.units.slice(0,2);
+ y.units.forEach((u,i)=>{fill(u,TEMPLATE.units[i]);const m=y.meta;if(!u.eigen&&!u.vm.name&&m.vermieter)u.vm={name:m.vermieter,str:m.vStr||'',ort:m.vOrt||'',kontakt:m.vKontakt||'',bank:m.bank||''}});
+ return y;
+}
+let S;
+try{S=JSON.parse(localStorage.getItem(LS))}catch(e){S=null}
+if(!S||!S.y||!S.cur){S={cur:'2025',y:{'2025':sample()},sample:true}}
+for(const k in S.y)normYear(S.y[k]);
+let D=S.y[S.cur];
+let saveT=0;
+function save(){clearTimeout(saveT);saveT=setTimeout(saveNow,250)}
+function saveNow(){try{localStorage.setItem(LS,JSON.stringify(S));const t=$('saveTxt');if(t)t.textContent='Gespeichert · '+new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})}catch(e){say('Speichern fehlgeschlagen: Speicher voll?')}}
+window.addEventListener('pagehide',saveNow);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)saveNow()});
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+
+/* ---------- Fotos (IndexedDB, bleiben auf dem Gerät) ---------- */
+const idb=new Promise((ok,no)=>{const r=indexedDB.open('nebenkosten-fotos',1);r.onupgradeneeded=()=>r.result.createObjectStore('p');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const tx=async(mode,fn)=>{const db=await idb;return new Promise((ok,no)=>{const t=db.transaction('p',mode),st=t.objectStore('p'),r=fn(st);t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>no(t.error)})};
+const pGet=k=>tx('readonly',s=>s.get(k));
+const pPut=(k,v)=>tx('readwrite',s=>s.put(v,k));
+const pDel=k=>tx('readwrite',s=>s.delete(k));
+const pKeys=()=>tx('readonly',s=>s.getAllKeys());
+const pAll=async()=>{const ks=await pKeys(),o={};for(const k of ks)o[k]=await pGet(k);return o};
+const pk=p=>S.cur+'|'+p;
+function shrink(file){return new Promise((ok,no)=>{const img=new Image();img.onload=()=>{const m=1280,s=Math.min(1,m/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(img.src);ok(c.toDataURL('image/jpeg',.72))};img.onerror=no;img.src=URL.createObjectURL(file)})}
+async function markPhotos(){try{const ks=new Set(await pKeys());document.querySelectorAll('[data-act=photo]').forEach(b=>{const has=ks.has(pk(b.dataset.p));b.classList.toggle('ok',has);b.innerHTML=ic(has?'check':'camera',18);b.title=has?'Foto ansehen':'Foto aufnehmen'})}catch(e){}}
+
+/* ---------- Berechnung ---------- */
+const mc=m=>{const a=pn(m&&m.a),n=pn(m&&m.n);return a!=null&&n!=null&&n>=a?n-a:0};
+function contract(x){
+ const z=[pn(x.z0),pn(x.z1),pn(x.z2)];
+ const k0=z[0]!=null&&z[1]!=null&&z[1]>=z[0]?z[1]-z[0]:0,k1=z[1]!=null&&z[2]!=null&&z[2]>=z[1]?z[2]-z[1]:0;
+ const a0=k0*num(x.p0)/100,a1=k1*num(x.p1)/100,gr=4*num(x.g0)+8*num(x.g1),bon=x.bon?num(x.bv):0;
+ return{z,k0,k1,kwh:k0+k1,a0,a1,arb:a0+a1,gr,bon,cost:a0+a1+gr-bon,avg:k0+k1?(a0+a1)/(k0+k1):0,ok:z.every(v=>v!=null)};
+}
+function calc(s){
+ const von=pd(s.meta.von),bis=pd(s.meta.bis),T=days(von,bis)||365;
+ const U=s.units.map(u=>{
+  const a=pd(u.ein)||von,b=pd(u.aus)||bis;
+  const st=a&&von&&a>von?a:von,en=b&&bis&&b<bis?b:bis;
+  const t=von?Math.min(T,days(st,en)):T;
+  return{...u,fl:num(u.fl),pers:num(u.pers),hz:mc(u.m.wmz),ww:mc(u.m.ww),kw:mc(u.m.kw),t,f:t/T,vzSum:num(u.vz)*num(u.mon)};
+ });
+ const sum=f=>U.reduce((a,u)=>a+f(u),0);
+ const sFl=sum(u=>u.fl),sP=sum(u=>u.pers),sW=sum(u=>u.kw+u.ww),sHz=sum(u=>u.hz),sWW=sum(u=>u.ww);
+ const flw=U.map(u=>sFl?u.fl*u.f/sFl:0);
+ const W={flaeche:flw,personen:U.map(u=>sP?u.pers*u.f/sP:0),einheiten:U.map(u=>u.f/U.length),wasser:U.map(u=>sW?(u.kw+u.ww)/sW:0),d0:U.map((u,i)=>+(i===0)),d1:U.map((u,i)=>+(i===1))};
+ const tage=i=>U[i].t<T?` × ${U[i].t}/${T} Tage`:'';
+ const basis={flaeche:i=>`${N(U[i].fl,2)} von ${N(sFl,2)} m²`+tage(i),personen:i=>`${N(U[i].pers)} von ${N(sP)} Pers.`+tage(i),einheiten:i=>`1 von ${U.length} Wohnungen`+tage(i),wasser:i=>`${N(U[i].kw+U[i].ww,3)} von ${N(sW,3)} m³`,d0:()=>'eigener Bescheid, direkt zugeordnet',d1:()=>'eigener Bescheid, direkt zugeordnet'};
+ // Pellets: Verbrauch = Anfangsbestand + Lieferungen − Endbestand, bewertet zum Durchschnittspreis
+ const kgIn=num(s.pel.anfKg)+s.pel.k.reduce((a,k)=>a+num(k.kg),0),eurIn=num(s.pel.anfEur)+s.pel.k.reduce((a,k)=>a+num(k.eur),0);
+ const avg=kgIn?eurIn/kgIn:0,pKg=Math.max(0,kgIn-num(s.pel.endKg)),pEur=pKg*avg;
+ const HZ=contract(s.strom.hz),HS=contract(s.strom.hs);
+ const ks=s.strom.ks,ksK=mc(ks),ksE=ks.on?ksK*HS.avg:0;
+ const hnEur=s.hn.reduce((a,h)=>a+num(h.b),0);
+ const K=pEur+HZ.cost+hnEur,h=s.hk;
+ const fuel=pKg*num(h.hi),Qp=fuel*num(h.eta)/100,Qw=HZ.kwh*num(h.jaz),Qg=Qp+Qw;
+ let ww=0,wwTxt='';
+ if(h.mode==='prozent'){ww=num(h.wwp)/100;wwTxt=`Festgelegter Anteil ${N(num(h.wwp),1)} %`}
+ else if(h.mode==='wmz'){const t=num(h.qH)+num(h.qW);ww=t?num(h.qW)/t:0;wwTxt=`Gemessen: ${N(num(h.qW))} kWh Warmwasser von ${N(t)} kWh Gesamtwärme`}
+ else{const Q=2.5*sWW*(num(h.tw)-10);ww=Qg?Q/Qg:0;wwTxt=`Wärme für Warmwasser nach § 9 Abs. 2 HeizkostenV: Q = 2,5 × ${N(sWW,3)} m³ × (${N(num(h.tw))} − 10) K = ${N(Q)} kWh; erzeugte Wärme ≈ ${N(Qp)} kWh aus Pellets + ${N(Qw)} kWh aus der Wärmepumpe = ${N(Qg)} kWh`}
+ ww=Math.max(0,Math.min(1,ww));
+ const KH=K*(1-ww),KW=K*ww,vp=num(h.vp)/100;
+ const hk=U.map((u,i)=>{const hG=KH*(1-vp)*flw[i],hV=sHz?KH*vp*u.hz/sHz:0,wG=KW*(1-vp)*flw[i],wV=sWW?KW*vp*u.ww/sWW:0;const q=[hG,hV,wG,wV].map(r2);return{hG:q[0],hV:q[1],wG:q[2],wV:q[3],sum:q[0]+q[1]+q[2]+q[3]}});
+  const bk=s.k.map(r=>({...r,b:num(r.b),a:U.map((u,i)=>r2(num(r.b)*(W[r.s]?.[i]||0))),bas:U.map((u,i)=>basis[r.s]?basis[r.s](i):'')}));
+ const res=U.map((u,i)=>{
+  const bkS=bk.reduce((a,r)=>a+r.a[i],0),hkS=hk[i].sum,ex=ks.on&&i===s.units.findIndex(x=>!x.eigen)?r2(ksE):0,tot=bkS+hkS+ex;
+  const s35=[...bk.filter(r=>num(r.p)>0).map(r=>({n:r.n,v:r.a[i]*num(r.p)/100})),...s.hn.filter(x=>num(x.p)>0).map(x=>({n:x.n,v:(K?num(x.b)/K:0)*hkS*num(x.p)/100}))].filter(x=>x.v>0.004);
+  return{bkS,hkS,ex,tot,vz:u.vzSum,saldo:tot-u.vzSum,s35};
+ });
+ const bkTot=bk.reduce((a,r)=>a+r.b,0);
+ const co2=(fuel*num(s.info.co2p)+HZ.kwh*num(s.info.co2s))/1000;
+ const parts={h:HZ.cost,k:ksE,o:HS.cost-ksE};
+ return{T,U,sFl,sP,sW,sHz,sWW,flw,kgIn,eurIn,avg,pKg,pEur,HZ,HS,ksK,ksE,hnEur,K,fuel,Qp,Qw,Qg,ww,wwTxt,KH,KW,vp,hk,bk,bkTot,res,co2,parts};
+}
+
+/* ---------- Prüfungen nach BGB, BetrKV, HeizkostenV ---------- */
+function checks(R){
+ const s=D,out=[],add=(t,x)=>out.push([t,x]);
+ const T=days(pd(s.meta.von),pd(s.meta.bis));
+ if(!T)add('warn','Abrechnungszeitraum fehlt (Daten & Jahr bzw. Wohnungen → Haus).');
+ else if(T>366)add('warn',`Abrechnungszeitraum ist ${T} Tage lang. Erlaubt ist höchstens ein Jahr (§ 556 Abs. 3 BGB).`);
+ else add('ok',`Abrechnungszeitraum ${fd(s.meta.von)} – ${fd(s.meta.bis)} (${T} Tage)`);
+ s.units.forEach((u,i)=>{
+  const miss=['wmz','ww','kw'].filter(k=>pn(u.m[k].a)==null||pn(u.m[k].n)==null);
+  const neg=['wmz','ww','kw'].filter(k=>pn(u.m[k].a)!=null&&pn(u.m[k].n)!=null&&pn(u.m[k].n)<pn(u.m[k].a));
+  if(miss.length)add('warn',`${uname(u,i)}: Zählerstände fehlen (${miss.map(k=>({wmz:'Wärme',ww:'Warmwasser',kw:'Kaltwasser'})[k]).join(', ')}).`);
+  if(neg.length)add('warn',`${uname(u,i)}: neuer Zählerstand ist kleiner als der alte. Zählertausch? Dann alten Zähler bis zum Ausbau und neuen ab Einbau rechnen.`);
+  if(!u.eigen){
+   if(!u.mieter||!u.str)add('warn',`${uname(u,i)}: Name oder Anschrift des Mieters fehlt.`);
+   if(!(u.vm&&u.vm.name)&&!s.meta.vermieter)add('warn',`${uname(u,i)}: Vermieter (Absender) fehlt – Wohnungen → ${uname(u,i)}.`);
+   if(!num(u.vz))add('info',`${uname(u,i)}: keine Vorauszahlungen eingetragen.`);
+  }
+  if(!num(u.fl))add('warn',`${uname(u,i)}: Wohnfläche fehlt.`);
+ });
+ if(pn(s.pel.endKg)==null)add('warn','Pellet-Endbestand fehlt (Ablesen → Haus & Strom). Ohne ihn stimmt der Verbrauch nicht.');
+ if(!R.HZ.ok)add('warn','Zählerstände Heizungsstrom unvollständig (1.1., Wechsel, 1.1.).');
+ if(!num(s.strom.hz.p0)||!num(s.strom.hz.p1))add('warn','Strompreise für den Heizungsstrom fehlen (Mein Strom).');
+ const v=num(s.hk.vp);
+ if(!s.hk.selbst&&(v<50||v>70))add('warn',`Verbrauchsanteil ${N(v)} %: Nach der HeizkostenV muss er zwischen 50 und 70 % liegen (§§ 7, 8).`);
+ if(s.hk.selbst)add('info','HeizkostenV gilt nicht (§ 2: Zweifamilienhaus, eine Wohnung bewohnst du selbst). Es gilt die Vereinbarung im Mietvertrag; Kosten mit erfasstem Verbrauch müssen nach Verbrauch verteilt werden (§ 556a Abs. 1 BGB).');
+ const bad=/verwalt|reparatur|instand|sanier|kontof|bankgeb|porto|rücklage|ersatz|neuanschaff/i;
+ s.k.concat(s.hn).forEach(r=>{if(bad.test(r.n||''))add('warn',`„${r.n}“ ist vermutlich nicht umlagefähig (§ 1 Abs. 2 BetrKV: Verwaltung, Instandhaltung, Instandsetzung).`)});
+ s.k.forEach(r=>{if(r.s==='flaeche'&&/wasser|abwasser/i.test(r.n)&&!/nieder/i.test(r.n))add('info',`„${r.n}“ wird nach Fläche verteilt. Da Wasserzähler vorhanden sind, muss nach Verbrauch verteilt werden (§ 556a Abs. 1 BGB).`)});
+ const hw=mc(s.haus.hw);
+ if(hw&&R.sW){const d=(hw-R.sW)/hw;if(Math.abs(d)>0.2)add('info',`Hauptwasserzähler ${N(hw,1)} m³, Wohnungszähler zusammen ${N(R.sW,1)} m³ (${d>0?'+':''}${N(d*100,1)} %). Große Abweichung – Zähler prüfen.`);}
+ if(s.strom.ks.on)add('info','Kühlschrank-Strom ist keine Betriebskostenart der BetrKV. Ihn nur abrechnen, wenn das mit dem Mieter vereinbart ist; er steht im Brief gesondert.');
+ if(!out.some(x=>x[0]==='warn'))add('ok','Keine Fehler gefunden.');
+ return out;
+}
+
+/* ---------- Bausteine ---------- */
+const isNumPath=k=>!/\.(n|nr|name|mieter|anrede|str|ort|ein|aus|vermieter|vStr|vOrt|vKontakt|objekt|von|bis|datum|ablese|bank|kontakt|d|s|mode)$/.test(k)||/\.m\.\w+\.n$|\.hw\.n$|\.ks\.n$/.test(k);
+function inp(k,label,o={}){
+ const t=o.t||(isNumPath(k)?'n':'t'),v=get(D,k);
+ const type=t==='d'?'date':'text',im=t==='n'?' inputmode="decimal"':'';
+ return `<label class="f ${o.cls||''}">${label}<input type="${type}"${im} class="${t==='n'?'num':''}" data-k="${k}" data-t="${t}" value="${esc(t==='n'?fv(v):v??'')}"${o.ph?` placeholder="${esc(o.ph)}"`:''}${o.full?' data-full="1"':''}></label>`;
+}
+const tog=(k,label,o={})=>`<label class="sw"><input type="checkbox" data-k="${k}" data-t="c"${get(D,k)?' checked':''}>${label}</label>`;
+const liveBox=(name,arg='')=>`<div data-live="${name}" data-arg="${arg}"></div>`;
+const photoBtn=p=>`<button class="cam" type="button" data-act="photo" data-p="${p}" title="Foto">${ic('camera',18)}</button>`;
+
+/* ---------- Haus-Grafik ---------- */
+function house(R){
+ const r=R.res,U=R.U,K='#1f2f45',SH='M62 284 Q50 284 50 272 V152 Q50 144 57 138 L162 52 Q170 45 178 52 L283 138 Q290 144 290 152 V272 Q290 284 278 284 Z';
+ const lab=i=>U[i].eigen?E(r[i].tot):(r[i].saldo>0.004?'+ ':r[i].saldo<-0.004?'− ':'')+E(Math.abs(r[i].saldo));
+ const sub=i=>U[i].eigen?'dein Anteil':r[i].saldo>0.004?'Nachzahlung':'Guthaben';
+ const col=i=>!U[i].eigen&&r[i].saldo>0.004?'#c4512f':'#2c4463';
+ const who=i=>esc(uname(U[i],i))+(U[i].eigen?' · du':U[i].mieter?' · '+esc(U[i].mieter):'');
+ return `<svg class="house" viewBox="0 -16 630 312" role="img" aria-label="Haus mit beiden Wohnungen und Heizung">
+ <defs><clipPath id="hc"><path d="${SH}"/></clipPath><clipPath id="sc"><rect x="464" y="112" width="50" height="134" rx="25"/></clipPath></defs>
+ <path d="M229 30 q-12 -10 0 -18 q12 -8 0 -18" fill="none" stroke="#c3cad3" stroke-width="5" stroke-linecap="round"/>
+ <rect x="214" y="40" width="30" height="80" rx="15" fill="#e76f51" stroke="${K}" stroke-width="7"/>
+ <g clip-path="url(#hc)"><rect x="40" y="40" width="260" height="250" fill="#e3ecf5"/><rect x="40" y="40" width="260" height="90" fill="#cfdcea"/><rect x="40" y="206" width="260" height="84" fill="#fff"/></g>
+ <path d="M80 124 L148 68" stroke="#fff" stroke-width="6" stroke-linecap="round"/>
+ <line x1="50" y1="206" x2="290" y2="206" stroke="${K}" stroke-width="6"/>
+ <path d="${SH}" fill="none" stroke="${K}" stroke-width="9" stroke-linejoin="round"/>
+ <path d="M236 192 V170 a15 15 0 0 1 30 0 V192 Z" fill="#fff" stroke="${K}" stroke-width="5" stroke-linejoin="round"/>
+ <line x1="251" y1="168" x2="251" y2="182" stroke="${K}" stroke-width="4" stroke-linecap="round"/>
+ <path d="M234 284 V254 a18 18 0 0 1 36 0 V284" fill="#e3ecf5" stroke="${K}" stroke-width="6" stroke-linejoin="round"/>
+ <text x="68" y="154" font-size="13" font-weight="500" fill="#5f6468">${who(1)}</text><text x="68" y="180" font-size="22" font-weight="800" fill="${col(1)}">${esc(lab(1))}</text><text x="68" y="197" font-size="12" fill="#5f6468">${sub(1)}</text>
+ <text x="68" y="230" font-size="13" font-weight="500" fill="#5f6468">${who(0)}</text><text x="68" y="256" font-size="22" font-weight="800" fill="${col(0)}">${esc(lab(0))}</text><text x="68" y="273" font-size="12" fill="#5f6468">${sub(0)}</text>
+ <line x1="290" y1="262" x2="322" y2="262" stroke="#e76f51" stroke-width="7" stroke-linecap="round"/><line x1="290" y1="276" x2="528" y2="276" stroke="#e76f51" stroke-width="7" stroke-linecap="round"/>
+ <rect x="322" y="214" width="120" height="70" rx="20" fill="#fff" stroke="${K}" stroke-width="7"/><circle cx="361" cy="249" r="21" fill="#e3ecf5" stroke="${K}" stroke-width="5"/>
+ <path d="M361 249 l0 -12 M361 249 l10 7 M361 249 l-10 7" stroke="${K}" stroke-width="5" stroke-linecap="round"/>
+ ${[235,249,263].map(y=>`<line x1="398" y1="${y}" x2="424" y2="${y}" stroke="${K}" stroke-width="5" stroke-linecap="round"/>`).join('')}
+ <line x1="474" y1="240" x2="470" y2="284" stroke="${K}" stroke-width="6" stroke-linecap="round"/><line x1="504" y1="240" x2="508" y2="284" stroke="${K}" stroke-width="6" stroke-linecap="round"/>
+ <rect x="464" y="112" width="50" height="134" rx="25" fill="#fdf1e2"/>
+ <g clip-path="url(#sc)"><rect x="460" y="168" width="60" height="80" fill="#e9b97a"/>${[[474,182],[490,178],[504,186],[480,198],[498,204],[472,216],[488,222],[505,224],[480,236],[496,238]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3" fill="#c98f4a"/>`).join('')}</g>
+ <rect x="464" y="112" width="50" height="134" rx="25" fill="none" stroke="${K}" stroke-width="7"/>
+ <path d="M489 246 V258 H528" fill="none" stroke="${K}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+ <rect x="576" y="160" width="18" height="44" rx="9" fill="#c3cad3" stroke="${K}" stroke-width="6"/><rect x="528" y="196" width="80" height="88" rx="20" fill="#fff" stroke="${K}" stroke-width="7"/>
+ <circle cx="568" cy="240" r="19" fill="#fde3db" stroke="${K}" stroke-width="5"/><path d="M568 253 c-9 0 -12 -8 -8 -15 c2 4 5 4 5 0 c0 -6 4 -10 7 -12 c-1 6 6 9 6 16 c0 7 -4 11 -10 11 z" fill="#e76f51"/>
+ <line x1="14" y1="290" x2="616" y2="290" stroke="${K}" stroke-width="6" stroke-linecap="round"/>
+ <text x="322" y="152" font-size="15" font-weight="700" fill="currentColor">Heizungsstrom</text><text x="322" y="172" font-size="14" fill="currentColor">${N(R.HZ.kwh)} kWh</text><text x="322" y="191" font-size="14" fill="currentColor">${E(R.HZ.cost)}</text>
+ <text x="464" y="62" font-size="15" font-weight="700" fill="currentColor">Pelletkessel</text><text x="464" y="82" font-size="14" fill="currentColor">${N(R.pKg)} kg Pellets</text><text x="464" y="101" font-size="14" fill="currentColor">${E(R.pEur)}</text></svg>`;
+}
+
+/* ---------- Brief an den Mieter ---------- */
+const addDays=(s,n)=>{const d=pd(s)||new Date();d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const zielOf=()=>D.meta.ziel||addDays(D.meta.datum||today(),num(D.meta.frist)||30);
+function payText(R,i){
+ const r=R.res[i],m=D.meta,V=vmOf(i),u=D.units[i],amt=E(Math.abs(r.saldo)),bis=fd(zielOf()),yr=(pd(m.bis)||new Date()).getFullYear();
+ if(Math.abs(r.saldo)<0.005)return 'Ihre Vorauszahlungen decken die angefallenen Kosten genau. Es ergibt sich weder eine Nachzahlung noch ein Guthaben.';
+ if(r.saldo>0)return `Aus dieser Abrechnung ergibt sich eine Nachzahlung zu Ihren Lasten in Höhe von <b>${amt}</b>. Bitte überweisen Sie diesen Betrag bis spätestens <b>${bis}</b>${V.bank?` auf das Konto ${esc(V.bank)}${V.name?` (Kontoinhaber: ${esc(V.name)})`:''}`:''} unter Angabe des Verwendungszwecks „Nebenkosten ${yr}, ${esc(uname(u,i))}“.`;
+ return m.gmode==='ver'
+  ?`Ihre geleisteten Vorauszahlungen übersteigen die tatsächlich angefallenen Kosten. Das Guthaben in Höhe von <b>${amt}</b> verrechne ich mit ${m.vmon?`der Miete für ${esc(m.vmon)}`:'der nächsten fälligen Miete'}. Sie überweisen ${m.vmon?'für diesen Monat':'dann'} entsprechend weniger.`
+  :`Ihre geleisteten Vorauszahlungen übersteigen die tatsächlich angefallenen Kosten. Das Guthaben in Höhe von <b>${amt}</b> überweise ich Ihnen bis zum <b>${bis}</b> auf Ihr mir bekanntes Konto.`;
+}
+const vmOf=i=>{const u=D.units[i],m=D.meta,v=u.vm||{};return{name:v.name||m.vermieter||'',str:v.str||m.vStr||'',ort:v.ort||m.vOrt||'',kontakt:v.kontakt||m.vKontakt||'',bank:v.bank||m.bank||''}};
+function letterHead(i,title){
+ const m=D.meta,u=D.units[i],V=vmOf(i);
+ return `<div class="lh"><b>${esc(V.name)}</b><i>${esc(V.str)}<br>${esc(V.ort)}${V.kontakt?'<br>'+esc(V.kontakt):''}</i></div>
+ <div class="letter"><div class="addr"><span class="sender">${esc([V.name,V.str,V.ort].filter(Boolean).join(' · '))}</span><br>${esc(u.mieter)}<br>${esc(u.str)}<br>${esc(u.ort)}</div>
+ <div class="info"><span>Datum</span><b>${fd(m.datum)}</b><span>Objekt</span><span style="color:#111">${esc(m.objekt)}</span><span>Wohnung</span><span style="color:#111">${esc(uname(u,i))}</span><span>Zeitraum</span><span style="color:#111">${fd(m.von)} – ${fd(m.bis)}</span></div></div>
+ <h2>${title}</h2>`;
+}
+function letter(R,i){
+ const s=D,u=R.U[i],r=R.res[i],hk=R.hk[i],m=s.meta,fr=num(m.frist),pay=r.saldo>0.004,HZ=R.HZ,x=s.strom.hz;
+ const yr=(pd(m.bis)||new Date()).getFullYear();
+ const vpT=N(R.vp*100),gpT=N(100-R.vp*100);
+ const bkRows=R.bk.filter(b=>b.b).map(b=>`<tr><td>${esc(b.n)}</td><td class="n">${E(b.b)}</td><td>${esc(/^d\d/.test(b.s)?'direkt zugeordnet':KEYS[b.s]||'')}<br><span class="small">${esc(b.bas[i])}</span></td><td class="n">${E(b.a[i])}</td></tr>`).join('');
+ const flT=`${N(u.fl,2)} von ${N(R.sFl,2)} m²`+(u.t<R.T?` × ${u.t}/${R.T} Tage`:'');
+ const hkRows=[['Heizung, Grundkosten',R.KH*(1-R.vp),`${gpT} % nach Wohnfläche`,flT,hk.hG],['Heizung, Verbrauchskosten',R.KH*R.vp,`${vpT} % nach Verbrauch`,`${N(u.hz)} von ${N(R.sHz)} kWh`,hk.hV],['Warmwasser, Grundkosten',R.KW*(1-R.vp),`${gpT} % nach Wohnfläche`,flT,hk.wG],['Warmwasser, Verbrauchskosten',R.KW*R.vp,`${vpT} % nach Verbrauch`,`${N(u.ww,3)} von ${N(R.sWW,3)} m³`,hk.wV]]
+  .map(q=>`<tr><td>${q[0]}</td><td class="n">${E(q[1])}</td><td>${q[2]}<br><span class="small">${q[3]}</span></td><td class="n">${E(q[4])}</td></tr>`).join('');
+ let n=0;const H=t=>`<h3>${++n}. ${t}</h3>`;
+ const strom=`${N(HZ.k0)} kWh × ${N(num(x.p0),2)} ct (${fd(m.von)} – 30.04.) + ${N(HZ.k1)} kWh × ${N(num(x.p1),2)} ct (01.05. – ${fd(m.bis)})${HZ.gr?` + Grundpreis ${E(HZ.gr)}`:''}${HZ.bon?` − Bonus ${E(HZ.bon)}`:''}`;
+ let info='';
+ if(s.info.on&&!s.hk.selbst){
+  const pS=R.Qg?R.Qp/R.Qg:0,my=u.fl?u.hz/u.fl:0,av=R.sFl?R.sHz/R.sFl:0,vj=num(u.vjHz),vjK=num(u.vjK);
+  const cmp=(a,b,un,d=0)=>b?`${N(a,d)} ${un} gegenüber ${N(b,d)} ${un} (${a>=b?'+':'−'}${N(Math.abs(a/b-1)*100,1)} %)`:'kein Vorjahreswert';
+  info=`${H('Abrechnungsinformationen nach § 6a HeizkostenV')}<table><tbody>
+  <tr><td>Energieträger (erzeugte Wärme)</td><td>Holzpellets ${P(pS)}, Wärmepumpe (Strom) ${P(1-pS)}</td></tr>
+  <tr><td>Tatsächliche Preise</td><td>Pellets Ø ${N(R.avg*1000,2)} €/t; Heizungsstrom ${N(num(x.p0),2)} / ${N(num(x.p1),2)} ct/kWh. Brutto inkl. USt.</td></tr>
+  <tr><td>Treibhausgasemissionen</td><td>Haus ${N(R.co2)} kg CO₂; Ihr Anteil ≈ ${N(R.K?R.co2*hk.sum/R.K:0)} kg</td></tr>
+  <tr><td>CO₂-Kosten</td><td>Für Holzpellets und Strom fällt kein CO₂-Preis nach dem BEHG an.</td></tr>
+  <tr><td>Verbrauch zum Vorjahr</td><td>${cmp(u.hz,vj,'kWh')}</td></tr>${vjK?`<tr><td>Heizkosten zum Vorjahr</td><td>${cmp(hk.sum,vjK,'€',2)}</td></tr>`:''}
+  <tr><td>Vergleich Durchschnitt im Haus</td><td>Ihr Verbrauch ${N(my,1)} kWh/m², Durchschnitt ${N(av,1)} kWh/m²</td></tr>
+  <tr><td>Beratung</td><td>${esc(s.info.kontakt)}</td></tr></tbody></table>`;
+ }
+ const ks=s.strom.ks;
+ return `<article class="paper">${letterHead(i,`Betriebs- und Heizkostenabrechnung ${yr}`)}
+ <p>${esc(u.anrede||'Sehr geehrte Damen und Herren,')}</p>
+ <p>anbei erhalten Sie die Abrechnung der Betriebs- und Heizkosten für den Zeitraum ${fd(m.von)} bis ${fd(m.bis)} (${R.T} Tage). Ihr Nutzungszeitraum: ${u.t} Tage, Wohnfläche ${N(u.fl,2)} m², ${N(u.pers)} ${u.pers===1?'Person':'Personen'}.</p>
+ <div class="result ${pay?'pay':''}"><span>${pay?'Ihre Nachzahlung':'Ihr Guthaben'}</span><b>${E(Math.abs(r.saldo))}</b></div>
+ <p>${payText(R,i)}</p>
+ ${H('Betriebskosten')}
+ <table><thead><tr><th>Kostenart</th><th class="n">Gesamt</th><th>Verteilung</th><th class="n">Ihr Anteil</th></tr></thead><tbody>${bkRows}<tr class="sum"><td>Summe Betriebskosten</td><td class="n">${E(R.bkTot)}</td><td></td><td class="n">${E(r.bkS)}</td></tr></tbody></table>
+ ${H('Kosten der Heizanlage')}
+ <table><thead><tr><th>Position</th><th>Berechnung</th><th class="n">Betrag</th></tr></thead><tbody>
+ <tr><td>Holzpellets</td><td>${N(R.pKg)} kg verbraucht (Anfangsbestand ${N(num(s.pel.anfKg))} kg + Lieferungen ${N(R.kgIn-num(s.pel.anfKg))} kg − Endbestand ${N(num(s.pel.endKg))} kg) × Ø ${N(R.avg*1000,2)} €/t</td><td class="n">${E(R.pEur)}</td></tr>
+ <tr><td>Betriebsstrom Heizung (Wärmepumpe und Pelletkessel, eigener Zähler)</td><td>${strom}</td><td class="n">${E(HZ.cost)}</td></tr>
+ ${s.hn.filter(h=>num(h.b)).map(h=>`<tr><td>${esc(h.n)}</td><td></td><td class="n">${E(num(h.b))}</td></tr>`).join('')}
+ <tr class="sum"><td>Gesamtkosten Heizanlage</td><td></td><td class="n">${E(R.K)}</td></tr></tbody></table>
+ <p class="small" style="margin-top:6px">Davon Warmwasser ${P(R.ww)} = ${E(R.KW)}, Heizung ${P(1-R.ww)} = ${E(R.KH)}. ${esc(R.wwTxt)}.</p>
+ ${H('Verteilung Heizung und Warmwasser')}
+ <table><thead><tr><th>Kostenanteil</th><th class="n">Gesamt</th><th>Verteilung</th><th class="n">Ihr Anteil</th></tr></thead><tbody>${hkRows}<tr class="sum"><td>Summe Heizung und Warmwasser</td><td class="n">${E(R.K)}</td><td></td><td class="n">${E(r.hkS)}</td></tr></tbody></table>
+ ${r.ex?`${H('Gesondert vereinbarte Kosten (keine Betriebskosten)')}
+ <table><tbody><tr><td>Strom Kühlschrank im Keller, gemessen mit ${esc(ks.nr||'Zwischenzähler')}: ${N(num(ks.a),1)} → ${N(num(ks.n),1)} kWh</td><td>${N(R.ksK,1)} kWh × Ø ${N(R.HS.avg*100,2)} ct/kWh</td><td class="n">${E(r.ex)}</td></tr></tbody></table>`:''}
+ ${H('Ergebnis')}
+ <table><tbody><tr><td>Betriebskosten</td><td class="n">${E(r.bkS)}</td></tr><tr><td>Heiz- und Warmwasserkosten</td><td class="n">${E(r.hkS)}</td></tr>${r.ex?`<tr><td>Strom Kühlschrank</td><td class="n">${E(r.ex)}</td></tr>`:''}
+ <tr><td><b>Ihre Kosten gesamt</b></td><td class="n"><b>${E(r.tot)}</b></td></tr><tr><td>abzüglich Vorauszahlungen (${N(num(u.mon))} × ${E(num(u.vz))})</td><td class="n">− ${E(r.vz)}</td></tr>
+ <tr class="sum"><td>${pay?'Nachzahlung':'Guthaben'}</td><td class="n">${E(Math.abs(r.saldo))}</td></tr></tbody></table>
+ ${r.s35.length?`${H('Bescheinigung nach § 35a EStG')}<p class="small">Auf Sie entfallende Arbeitskosten für haushaltsnahe Dienstleistungen und Handwerkerleistungen:</p><table><tbody>${r.s35.map(q=>`<tr><td>${esc(q.n)}</td><td class="n">${E(q.v)}</td></tr>`).join('')}<tr class="sum"><td>Summe</td><td class="n">${E(r.s35.reduce((a,q)=>a+q.v,0))}</td></tr></tbody></table>`:''}
+ ${info}
+ ${H('Hinweise')}
+ <p class="small">${s.hk.selbst?`Die Heizkostenverordnung ist für dieses Haus nicht anzuwenden (§ 2 HeizkostenV: Gebäude mit zwei Wohnungen, von denen eine der Vermieter selbst bewohnt). Die Heiz- und Warmwasserkosten wurden entsprechend dem gemessenen Verbrauch zu ${vpT} % nach Verbrauch und zu ${gpT} % nach Wohnfläche verteilt.`:`Die Heizkosten wurden nach der Heizkostenverordnung zu ${vpT} % nach Verbrauch und zu ${gpT} % nach Wohnfläche verteilt.`}
+ Kosten mit gesondertem Bescheid für Ihre Wohnung (z. B. Grundsteuer, Müllabfuhr) sind Ihnen direkt zugeordnet. Die Belege können Sie nach Terminvereinbarung einsehen. Einwendungen gegen diese Abrechnung teilen Sie mir bitte spätestens bis zum Ablauf des zwölften Monats nach Zugang mit (§ 556 Abs. 3 BGB).</p>
+ <p style="margin-top:26px">Mit freundlichen Grüßen</p><p style="margin-top:30px">${esc(vmOf(i).name)}</p></article>`;
+}
+function ownerSheet(R){
+ const row=(t,tot,a)=>`<tr><td>${t}</td><td class="n">${E(tot)}</td>${a.map(x=>`<td class="n">${E(x)}</td>`).join('')}</tr>`;
+ return `<article class="paper"><div class="lh"><b>Übersicht für dich</b><i>${esc(D.meta.objekt)}<br>${fd(D.meta.von)} – ${fd(D.meta.bis)}</i></div>
+ <table><thead><tr><th>Bereich</th><th class="n">Gesamt</th>${R.U.map((u,i)=>`<th class="n">${esc(uname(u,i))}</th>`).join('')}</tr></thead><tbody>
+ ${R.bk.map(b=>row(esc(b.n),b.b,b.a)).join('')}
+ ${row('<b>Betriebskosten</b>',R.bkTot,R.res.map(r=>r.bkS))}
+ ${row('<b>Heizung und Warmwasser</b>',R.K,R.res.map(r=>r.hkS))}
+ ${R.ksE&&D.strom.ks.on?row('Strom Kühlschrank (gesondert)',R.ksE,R.res.map(r=>r.ex)):''}
+ <tr class="sum"><td>Summe</td><td class="n">${E(R.bkTot+R.K+(D.strom.ks.on?R.ksE:0))}</td>${R.res.map(r=>`<td class="n">${E(r.tot)}</td>`).join('')}</tr>
+ <tr><td>Vorauszahlungen</td><td></td>${R.res.map(r=>`<td class="n">${E(r.vz)}</td>`).join('')}</tr>
+ <tr><td>Saldo (+ = Nachzahlung)</td><td></td>${R.res.map((r,i)=>`<td class="n"><b>${R.U[i].eigen?'–':(r.saldo>=0?'+ ':'− ')+E(Math.abs(r.saldo))}</b></td>`).join('')}</tr></tbody></table>
+ <h3>Kennzahlen</h3><table><tbody>
+ <tr><td>Pelletverbrauch</td><td class="n">${N(R.pKg)} kg, Ø ${N(R.avg*1000,2)} €/t</td></tr>
+ <tr><td>Heizungsstrom</td><td class="n">${N(R.HZ.kwh)} kWh = ${E(R.HZ.cost)}</td></tr>
+ <tr><td>Erzeugte Wärme (geschätzt)</td><td class="n">${N(R.Qg)} kWh, davon ${P(R.Qg?R.Qp/R.Qg:0)} aus Pellets</td></tr>
+ <tr><td>Heizkosten je m²</td><td class="n">${E(R.sFl?R.K/R.sFl:0)}</td></tr>
+ <tr><td>Warmwasseranteil</td><td class="n">${P(R.ww)}</td></tr></tbody></table></article>`;
+}
+async function protocol(){
+ const ph=await pAll().catch(()=>({})),m=D.meta,row=(t,x,d,u)=>`<tr><td>${t}${x.nr?`<br><span class="small">Nr. ${esc(x.nr)}</span>`:''}</td><td class="n">${x.a==null?'–':N(x.a,d)}</td><td class="n">${x.n==null?'–':N(x.n,d)}</td><td class="n">${N(mc(x),d)} ${u}</td></tr>`;
+ const pics=[];const pic=(p,t)=>{const v=ph[pk(p)];if(v)pics.push(`<figure><img src="${v}" alt=""><figcaption>${esc(t)}</figcaption></figure>`)};
+ let h=`<article class="paper"><div class="lh"><b>Ableseprotokoll</b><i>${esc(m.objekt)}<br>Ablesung am ${fd(m.ablese)}</i></div>
+ <table><thead><tr><th>Zähler</th><th class="n">Vorjahr</th><th class="n">Stand</th><th class="n">Verbrauch</th></tr></thead><tbody>`;
+ D.units.forEach((u,i)=>{h+=`<tr><td colspan="4"><b>${esc(uname(u,i))}</b>${u.mieter?' · '+esc(u.mieter):''}</td></tr>`;[['wmz','Wärme Heizung',0,'kWh'],['ww','Warmwasser',3,'m³'],['kw','Kaltwasser',3,'m³']].forEach(([k,t,d,un])=>{h+=row(t,u.m[k],d,un);pic(`units.${i}.m.${k}`,`${uname(u,i)} – ${t}`)})});
+ const hw=D.haus.hw,ks=D.strom.ks,hs=D.strom.hs,hz=D.strom.hz;
+ h+=`<tr><td colspan="4"><b>Haus</b></td></tr>`+row('Hauptwasserzähler',hw,3,'m³');pic('haus.hw','Hauptwasserzähler');
+ if(ks.on){h+=row('Kühlschrank Mieter (Keller)',ks,1,'kWh');pic('strom.ks','Kühlschrank Mieter')}
+ const cr=(t,x)=>`<tr><td>${t}${x.nr?`<br><span class="small">Nr. ${esc(x.nr)}</span>`:''}</td><td class="n">${x.z0==null?'–':N(x.z0)}</td><td class="n">${x.z2==null?'–':N(x.z2)}<br><span class="small">Wechsel: ${x.z1==null?'–':N(x.z1)}</span></td><td class="n">${N(contract(x).kwh)} kWh</td></tr>`;
+ h+=cr('Strom Heizung (WP + Kessel)',hz)+cr('Hausstrom ('+ownL()+')',hs);pic('strom.hz','Strom Heizung');pic('strom.hs','Hausstrom');
+ h+=`<tr><td>Pelletbestand</td><td></td><td class="n">${N(num(D.pel.endKg))} kg</td><td></td></tr></tbody></table>`;pic('pel','Pelletsilo');
+ if(pics.length)h+=`<h3>Fotos</h3><div class="ph">${pics.join('')}</div>`;
+ return h+`<p style="margin-top:30px" class="small">Abgelesen von: ________________________</p></article>`;
+}
+function stromSheet(R){
+ const s=D.strom,t=s.take,m=D.meta;
+ const c=(t2,x,C)=>`<tr><td>${t2}</td><td>${N(C.k0)} kWh × ${N(num(x.p0),2)} ct + ${N(C.k1)} kWh × ${N(num(x.p1),2)} ct${C.gr?` + Grundpreis ${E(C.gr)}`:''}${C.bon?` − Bonus ${E(C.bon)}`:''}</td><td class="n">${E(C.cost)}</td></tr>`;
+ const parts=[['h','Heizung (Wärmepumpe + Pelletkessel)'],['k','Kühlschrank Mieter'],['o',ownL()]];
+ const back=parts.reduce((a,[k])=>a+(t[k]?R.parts[k]:0),0);
+ return `<article class="paper"><div class="lh"><b>Stromkosten ${(pd(m.bis)||new Date()).getFullYear()}</b><i>${esc(m.objekt)}<br>${fd(m.von)} – ${fd(m.bis)}</i></div>
+ <h3>Verträge</h3><table><tbody>${c('Heizungsstrom',s.hz,R.HZ)}${c('Hausstrom',s.hs,R.HS)}<tr class="sum"><td>Strom gesamt</td><td>${N(R.HZ.kwh+R.HS.kwh)} kWh</td><td class="n">${E(R.HZ.cost+R.HS.cost)}</td></tr></tbody></table>
+ <h3>Aufteilung</h3><table><thead><tr><th>Teil</th><th class="n">Kosten</th><th>aus Gemeinschaftskonto</th></tr></thead><tbody>${parts.map(([k,n])=>`<tr><td>${n}</td><td class="n">${E(R.parts[k])}</td><td>${t[k]?'ja':'nein'}</td></tr>`).join('')}
+ <tr class="sum"><td>Erstattung aus dem Gemeinschaftskonto</td><td class="n">${E(back)}</td><td></td></tr></tbody></table>
+ <p class="small" style="margin-top:8px">Kühlschrank: ${N(R.ksK,1)} kWh × Ø-Arbeitspreis Hausstrom ${N(R.HS.avg*100,2)} ct/kWh. Zeitraum Kalenderjahr, Preiswechsel zum 01.05.</p>
+ <p style="margin-top:30px" class="small">Datum, Unterschrift: ________________________</p></article>`;
+}
+
+/* ---------- Live-Bereiche ---------- */
+let R=null,trendM='hz';
+const TREND={hz:{t:'Wärme',u:'kWh',d:0,f:(y,r)=>r.sHz},ww:{t:'Warmwasser',u:'m³',d:1,f:(y,r)=>r.sWW},kw:{t:'Kaltwasser',u:'m³',d:1,f:(y,r)=>r.sW-r.sWW},pel:{t:'Pellets',u:'kg',d:0,f:(y,r)=>r.pKg},hzs:{t:'Heizungsstrom',u:'kWh',d:0,f:(y,r)=>r.HZ.kwh},hs:{t:'Hausstrom',u:'kWh',d:0,f:(y,r)=>r.HS.kwh}};
+const LIVE={
+
+ trend:()=>{
+  const M=TREND[trendM],ys=Object.keys(S.y).sort(),pts=ys.map(y=>({y,v:M.f(S.y[y],calc(S.y[y]))}));
+  if(trendM==='hz'){const first=S.y[ys[0]],vj=first.units.reduce((a,u)=>a+num(u.vjHz),0);if(vj&&!S.y[+ys[0]-1])pts.unshift({y:String(+ys[0]-1),v:vj,vj:true})}
+  const seg='<div class="seg" style="margin-bottom:10px">'+Object.entries(TREND).map(([k,t])=>'<button data-act="trend" data-x="'+k+'" class="'+(k===trendM?'on':'')+'">'+t.t+'</button>').join('')+'</div>';
+  const shown=pts.filter(p=>p.v>0);
+  if(shown.length<2)return seg+'<p class="hint">Ab dem zweiten Jahr siehst du hier, wie sich der Verbrauch entwickelt. Lege dazu unter „Daten &amp; Jahr“ das nächste Jahr an'+(trendM==='hz'?' oder trage unter „Wohnungen“ die Wärme vom Vorjahr ein':'')+'.</p>';
+  const W=640,H=220,top=26,bot=28,max=Math.max(...shown.map(p=>p.v))*1.1,n=shown.length,gap=Math.max(2,Math.min(28,W/n*.35)),bw=Math.min(90,(W-gap*(n+1))/n),x0=(W-(bw*n+gap*(n-1)))/2,sc=v=>(H-top-bot)*v/max;
+  const cur=shown.find(p=>p.y===S.cur),prev=cur&&shown[shown.indexOf(cur)-1];
+  const ch=cur&&prev&&prev.v?(cur.v/prev.v-1):null;
+  const bars=shown.map((p,i)=>{const h=Math.max(1,sc(p.v)),x=x0+i*(bw+gap),y=H-bot-h,on=p.y===S.cur,lbl=N(p.v,M.d)+' '+M.u+(p.vj?' (Vorjahreswert)':'');
+   return '<g><title>'+p.y+': '+lbl+'</title><rect x="'+x+'" y="'+(y-12)+'" width="'+bw+'" height="'+(h+12)+'" fill="transparent"/><path d="M'+x+' '+(H-bot)+'V'+(y+4)+'q0 -4 4 -4h'+(bw-8)+'q4 0 4 4V'+(H-bot)+'Z" fill="'+(on?'#1f2f45':'#8fa8c6')+'"/>'
+   +'<text x="'+(x+bw/2)+'" y="'+(y-7)+'" text-anchor="middle" font-size="12.5" fill="#1c1c1c" font-weight="'+(on?600:400)+'">'+N(p.v,M.d)+'</text>'
+   +'<text x="'+(x+bw/2)+'" y="'+(H-9)+'" text-anchor="middle" font-size="12.5" fill="#5f6468">'+p.y+(p.vj?'*':'')+'</text></g>'}).join('');
+  return seg+'<div class="r" style="border:0;padding-top:0"><span>'+M.t+' in '+M.u+'</span>'+(ch!=null?'<b style="color:'+(ch>0?'#c4512f':'#1f6b4b')+'">'+(ch>0?'+':'−')+N(Math.abs(ch)*100,1)+' % zum Vorjahr</b>':'')+'</div>'
+   +'<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="'+M.t+' pro Jahr"><line x1="0" y1="'+(H-bot)+'" x2="'+W+'" y2="'+(H-bot)+'" stroke="#c3cad3"/>'+bars+'</svg>'
+   +(pts.some(p=>p.vj)?'<p class="hint">* aus dem Feld „Wärme Vorjahr“ der Wohnungen</p>':'')},
+ ziel:()=>D.meta.ziel?'':`Ohne Datum gilt Briefdatum + 30 Tage: ${fd(zielOf())}.`,
+ kpis:()=>{const r=R.res,U=R.U,ti=U.findIndex(u=>!u.eigen),oi=U.findIndex(u=>u.eigen);
+  return `<div class="kp"><div class="k"><small>Kosten Haus gesamt</small><b>${E(R.bkTot+R.K)}</b></div>
+  ${ti>=0?`<div class="k" style="--c:#e76f51"><small>${esc(uname(U[ti],ti))}${U[ti].mieter?' · '+esc(U[ti].mieter):''}</small><b style="color:${r[ti].saldo>0?'#c4512f':'#2c4463'}">${r[ti].saldo>0?'+ ':'− '}${E(Math.abs(r[ti].saldo))}</b><small>${r[ti].saldo>0?'Nachzahlung':'Guthaben'} · Kosten ${E(r[ti].tot)}</small></div>`:''}
+  ${oi>=0?`<div class="k" style="--c:#c3cad3"><small>${esc(uname(U[oi],oi))} · du</small><b>${E(r[oi].tot)}</b><small>dein Anteil</small></div>`:''}</div>`},
+ house:()=>house(R),
+ checks:()=>checks(R).map(([t,x])=>`<div class="chk ${t}">${ic(t==='ok'?'ok':t==='warn'?'warn':'info',18)}<span>${esc(x)}</span></div>`).join(''),
+ use:a=>{const [p,d,u]=a.split('|');const m=get(D,p);if(!m)return'–';const A=pn(m.a),B=pn(m.n);if(A==null||B==null)return'<span style="color:#9aa1a8">–</span>';if(B<A)return'<span style="color:#c0283d">kleiner als Vorjahr?</span>';return N(B-A,+d)+' '+u},
+ cuse:a=>{const C=contract(get(D,a));return `${N(C.k0)} + ${N(C.k1)} = <b>${N(C.kwh)} kWh</b>`},
+ pel:()=>`<div class="r"><span>Bestand + Lieferungen</span><b>${N(R.kgIn)} kg · ${E(R.eurIn)}</b></div><div class="r"><span>Durchschnittspreis</span><b>${N(R.avg*1000,2)} €/t</b></div><div class="r"><span>Verbrauch (− Endbestand ${N(num(D.pel.endKg))} kg)</span><b>${N(R.pKg)} kg = ${E(R.pEur)}</b></div>`,
+ silo:()=>{const p=Math.min(1,num(D.pel.endKg)/Math.max(6000,R.kgIn||0));return `<svg width="50" height="110" viewBox="0 0 50 134" aria-hidden="true"><defs><clipPath id="pc"><rect x="3" y="3" width="44" height="128" rx="22"/></clipPath></defs><rect x="3" y="3" width="44" height="128" rx="22" fill="#fdf1e2"/><g clip-path="url(#pc)"><rect x="0" y="${131-128*p}" width="50" height="140" fill="#e9b97a"/></g><rect x="3" y="3" width="44" height="128" rx="22" fill="none" stroke="#1f2f45" stroke-width="6"/></svg>`},
+ hzSum:()=>`<div class="r"><span>Jan–Apr</span><b>${N(R.HZ.k0)} kWh · ${E(R.HZ.a0)}</b></div><div class="r"><span>Mai–Dez</span><b>${N(R.HZ.k1)} kWh · ${E(R.HZ.a1)}</b></div>${R.HZ.gr?`<div class="r"><span>Grundpreis</span><b>${E(R.HZ.gr)}</b></div>`:''}${R.HZ.bon?`<div class="r"><span>Bonus</span><b>− ${E(R.HZ.bon)}</b></div>`:''}<div class="r"><span>Heizungsstrom</span><b>${E(R.HZ.cost)}</b></div>`,
+ heat:()=>`<div class="r"><span>Pellets</span><b>${E(R.pEur)}</b></div><div class="r"><span>Heizungsstrom</span><b>${E(R.HZ.cost)}</b></div><div class="r"><span>Weitere Heizkosten</span><b>${E(R.hnEur)}</b></div><div class="r"><span>Kosten Heizanlage</span><b>${E(R.K)}</b></div>
+  <div class="r"><span>davon Warmwasser ${P(R.ww)}</span><b>${E(R.KW)}</b></div><p class="hint">${esc(R.wwTxt)}</p>
+  ${R.U.map((u,i)=>`<div class="r"><span>${esc(uname(u,i))}: ${N(u.hz)} kWh Wärme, ${N(u.ww,3)} m³ Warmwasser</span><b>${E(R.hk[i].sum)}</b></div>`).join('')}`,
+ bkrow:a=>{const b=R.bk[+a];return b?R.U.map((u,i)=>`<div>${esc(u.name.slice(0,2).toUpperCase())} ${E(b.a[i])}</div>`).join(''):''},
+ bksum:()=>`<div class="kp" style="margin:12px 0 0">${R.U.map((u,i)=>`<div class="k" style="--c:${u.eigen?'#c3cad3':'#e76f51'}"><small>Anteil ${esc(uname(u,i))}</small><b>${E(R.res[i].bkS)}</b></div>`).join('')}<div class="k"><small>Betriebskosten gesamt</small><b>${E(R.bkTot)}</b></div></div>`,
+ doc:()=>abrSel==='ov'?ownerSheet(R):letter(R,+abrSel),
+ strom:()=>{const t=D.strom.take,rows=[['h','Heizung (WP + Kessel)',R.HZ.kwh,'#e76f51','Nebenkosten · Heizkosten nach Verbrauch'],['k','Kühlschrank Mieter',R.ksK,'#3d5a80','gesondert an Mieter'],['o',ownL(),Math.max(0,R.HS.kwh-R.ksK),'#9fb0c6','nur du']];
+  if(!D.strom.ks.on)rows.splice(1,1);
+  const back=rows.reduce((a,[k])=>a+(t[k]?R.parts[k]:0),0);
+  return `<div class="cd"><div class="scroll"><table class="tbl"><thead><tr><th>Teil</th><th class="n">kWh</th><th class="n">Kosten</th><th>geht in</th><th>aus Gemeinschaftskonto</th></tr></thead><tbody>
+  ${rows.map(([k,n,kw,c,to])=>`<tr><td><span class="sw-dot" style="background:${c}"></span>${n}</td><td class="n">${N(kw,kw<1000?1:0)}</td><td class="n">${E(R.parts[k])}</td><td style="font-size:12.5px;color:var(--mute)">${to}</td><td><label class="sw"><input type="checkbox" data-k="strom.take.${k}" data-t="c"${t[k]?' checked':''}></label></td></tr>`).join('')}</tbody></table></div>
+  <p class="hint">Strom gesamt im Kalenderjahr: ${N(R.HZ.kwh+R.HS.kwh)} kWh · ${E(R.HZ.cost+R.HS.cost)}</p></div>
+  <div class="res"><div><div class="hint" style="color:#9a3a20;margin:0">Aus dem Gemeinschaftskonto zurückholen</div><div class="big">${E(back)}</div></div><button class="btn acc" data-act="printStrom">${ic('printer',18)} Beleg drucken / PDF</button></div>`},
+ csum:a=>{const C=a==='hs'?R.HS:R.HZ;return `<div class="r"><span>Jan–Apr</span><b>${N(C.k0)} kWh · ${E(C.a0)}</b></div><div class="r"><span>Mai–Dez</span><b>${N(C.k1)} kWh · ${E(C.a1)}</b></div>${C.gr?`<div class="r"><span>Grundpreis</span><b>${E(C.gr)}</b></div>`:''}${C.bon?`<div class="r"><span>Bonus</span><b>− ${E(C.bon)}</b></div>`:''}<div class="r"><span>Kosten</span><b>${E(C.cost)}</b></div>`},
+ ks:()=>`${N(R.ksK,1)} kWh × ${N(R.HS.avg*100,2)} ct = <b>${E(R.ksK*R.HS.avg)}</b>`
+};
+
+/* ---------- Ansichten ---------- */
+let view='uebersicht',ablTab='0',woTab='0',abrSel=String(Math.max(0,D.units.findIndex(u=>!u.eigen)));
+const yearPill=()=>`<span class="pill">Abrechnung ${esc(S.cur)}</span>`;
+const meterRows=(base,list)=>list.map(([k,t,d,u])=>{const p=`${base}.${k}`;return `<tr><td class="mn"><b>${t}</b></td>
+ <td style="width:130px"><input type="text" data-k="${p}.nr" data-t="t" value="${esc(get(D,p+'.nr')||'')}" placeholder="Zähler-Nr."></td>
+ <td style="width:130px"><input class="num" inputmode="decimal" data-k="${p}.a" data-t="n" value="${fv(get(D,p+'.a'))}"></td>
+ <td style="width:130px"><input class="num" inputmode="decimal" data-k="${p}.n" data-t="n" value="${fv(get(D,p+'.n'))}" placeholder="neu"></td>
+ <td class="n">${liveBox('use',`${p}|${d}|${u}`)}</td><td>${photoBtn(p)}</td></tr>`}).join('');
+const contractRows=(p,t)=>`<tr><td class="mn"><b>${t}</b></td><td style="width:130px"><input type="text" data-k="${p}.nr" data-t="t" value="${esc(get(D,p+'.nr')||'')}" placeholder="Zähler-Nr."></td>
+ ${['z0','z1','z2'].map(z=>`<td style="width:130px"><input class="num" inputmode="decimal" data-k="${p}.${z}" data-t="n" value="${fv(get(D,p+'.'+z))}"></td>`).join('')}
+ <td class="n">${liveBox('cuse',p)}</td><td>${photoBtn(p)}</td></tr>`;
+const VIEWS={
+ uebersicht:()=>`${S.sample?`<div class="banner"><span>Das sind <b>Beispielwerte</b>. Überschreibe sie oder starte leer.</span><button class="btn sm" data-act="startEmpty">Mit leeren Werten starten</button></div>`:''}
+ <div class="top"><h1>Übersicht</h1>${yearPill()}</div>
+ ${liveBox('kpis')}
+ <div class="cd">${liveBox('house')}<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn acc" data-act="go" data-v="abrechnung">${ic('abrechnung',18)} Abrechnung ansehen</button><button class="btn" data-act="go" data-v="ablesen">${ic('ablesen',18)} Zähler ablesen</button></div></div>
+ <div class="cd"><h2>Verbrauch über die Jahre</h2>${liveBox('trend')}</div>
+ <div class="cd"><h2>Prüfung nach BGB, BetrKV und HeizkostenV</h2>${liveBox('checks')}</div>`,
+
+ ablesen:()=>`<div class="top"><h1>Ablesen</h1><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${inp('meta.ablese','Ablesedatum',{t:'d',cls:'abl-d'})}</div></div>
+ <div class="cd"><div class="h"><div class="seg">${D.units.map((u,i)=>`<button data-act="abl" data-x="${i}" class="${ablTab==String(i)?'on':''}">${esc(uname(u,i))}</button>`).join('')}<button data-act="abl" data-x="h" class="${ablTab==='h'?'on':''}">Haus &amp; Strom</button></div>
+ ${ablTab!=='h'?`<span class="chip ${D.units[+ablTab].eigen?'':'c'}">${D.units[+ablTab].eigen?'Eigennutzung':'Mieter: '+esc(D.units[+ablTab].mieter||'–')}</span>`:'<span class="chip">Gemeinschaftszähler</span>'}</div>
+ ${ablTab!=='h'?`<div class="scroll"><table class="tbl"><thead><tr><th>Zähler</th><th>Nummer</th><th class="n">Stand Vorjahr</th><th class="n">Stand heute</th><th class="n">Verbrauch</th><th>Foto</th></tr></thead><tbody>
+  ${meterRows(`units.${ablTab}.m`,[['wmz','Wärme Heizung (WMZ)',0,'kWh'],['ww','Warmwasser (WWZ)',3,'m³'],['kw','Kaltwasser (KWZ)',3,'m³']])}</tbody></table></div>
+  <p class="hint">Der Verbrauch geht automatisch in die Abrechnung. Beim neuen Jahr werden die heutigen Stände zu den Vorjahreswerten.</p>`
+ :`<div class="scroll"><table class="tbl"><thead><tr><th>Zähler</th><th>Nummer</th><th class="n">Stand Vorjahr</th><th class="n">Stand heute</th><th class="n">Verbrauch</th><th>Foto</th></tr></thead><tbody>
+  ${meterRows('haus',[['hw','Hauptwasserzähler',3,'m³']])}
+  ${meterRows('strom',[['ks','Kühlschrank Mieter (Steckdosen-Messgerät)',1,'kWh']]).replace('placeholder="Zähler-Nr."','placeholder="Messgerät"')}</tbody></table></div>
+  <h2 style="font-size:15px;margin:18px 0 6px">Strom (zwei Verträge, Preiswechsel zum 1. Mai)</h2>
+  <div class="scroll"><table class="tbl"><thead><tr><th>Zähler</th><th>Nummer</th><th class="n">Stand 01.01.</th><th class="n">Wechsel 30.04.</th><th class="n">01.01. Folgejahr</th><th class="n">Verbrauch</th><th>Foto</th></tr></thead><tbody>
+  ${contractRows('strom.hz','Strom Heizung (WP + Kessel)')}${contractRows('strom.hs','Hausstrom ('+ownL()+')')}</tbody></table></div>
+  <p class="hint">Den Stand zum Wechsel findest du auf der Jahresrechnung im Mai.</p>`}
+ </div>
+ ${ablTab==='h'?`<div class="cd"><h2>Pelletstand</h2><div class="silo">${liveBox('silo')}<div style="flex:1;max-width:260px">${inp('pel.endKg','Bestand heute (kg)')}<p class="hint">Wird Endbestand ${esc(S.cur)} und Anfangsbestand ${+S.cur+1}.</p></div>${photoBtn('pel')}</div></div>`:''}
+ <button class="btn dark" data-act="printProt">${ic('printer',18)} Ableseprotokoll drucken / PDF</button>`,
+
+ wohnungen:()=>{const tabs=D.units.map((u,i)=>`<button data-act="wo" data-x="${i}" class="${woTab===String(i)?'on':''}">${esc(uname(u,i))}</button>`).join('')+`<button data-act="wo" data-x="h" class="${woTab==='h'?'on':''}">Haus &amp; Zeitraum</button>`;
+  let body='';
+  if(woTab==='h')body=`<div class="cd"><h2>Haus und Abrechnungszeitraum</h2><div class="g3">${inp('meta.objekt','Objekt (Anschrift des Hauses)',{cls:'wide'})}${inp('meta.von','Abrechnungszeitraum von',{t:'d'})}${inp('meta.bis','bis',{t:'d'})}</div></div>`;
+  else{const i=+woTab,u=D.units[i],p=`units.${i}`;
+   body=`<div class="cd" style="border-top:5px solid ${u.eigen?'#c3cad3':'#e76f51'}"><h2>${esc(uname(u,i))} <span class="chip ${u.eigen?'':'c'}">${u.eigen?'Eigennutzung':'vermietet'}</span></h2>
+   ${tog(p+'.eigen','Bewohne ich selbst')}
+   <div class="g4" style="margin-top:6px">${inp(p+'.name','Name der Wohnung',{cls:'wide',ph:'z. B. Erdgeschoss, Souterrainwohnung'})}${inp(p+'.fl','Wohnfläche (m²)')}${inp(p+'.pers','Personen')}</div>
+   <p class="hint">Den Namen legst du frei fest. Im Haus-Bild auf der Übersicht ist diese Wohnung ${i===1?'oben':'unten'} eingezeichnet.</p></div>
+   ${u.eigen?'':`<div class="g2 wrap"><div class="cd"><h2>Mieter</h2><div class="g2" style="gap:10px">${inp(p+'.mieter','Name')}${inp(p+'.anrede','Anrede im Brief',{ph:'Sehr geehrte Damen und Herren,'})}${inp(p+'.str','Straße')}${inp(p+'.ort','PLZ und Ort')}${inp(p+'.ein','Mietbeginn (falls im Jahr)',{t:'d'})}${inp(p+'.aus','Auszug (falls im Jahr)',{t:'d'})}${inp(p+'.vz','Vorauszahlung je Monat (€)')}${inp(p+'.mon','Gezahlte Monate')}</div></div>
+   <div class="cd"><h2>Vermieter dieser Wohnung <small>Absender im Brief</small></h2><div class="g2" style="gap:10px">${inp(p+'.vm.name','Name',{t:'t'})}${inp(p+'.vm.kontakt','Telefon / E-Mail (optional)',{t:'t'})}${inp(p+'.vm.str','Straße',{t:'t'})}${inp(p+'.vm.ort','PLZ und Ort',{t:'t'})}${inp(p+'.vm.bank','Bankverbindung (IBAN) für Nachzahlungen',{t:'t',cls:'wide'})}</div></div></div>`}
+   <div class="cd"><h2>Vorjahr <small>für Vergleich und Schaubild</small></h2><div class="g4">${inp(p+'.vjHz','Wärme Vorjahr (kWh)')}${inp(p+'.vjK','Heizkosten Vorjahr (€)')}</div></div>`}
+  return `<div class="top"><h1>Wohnungen</h1>${yearPill()}</div><div style="margin-bottom:14px"><div class="seg">${tabs}</div></div>${body}`},
+
+ heizung:()=>`<div class="top"><h1>Heizung</h1><span class="pill">Pellets + Wärmepumpe</span></div>
+ <div class="g2 wrap"><div class="cd"><h2>Pellets</h2><div class="g2" style="gap:10px">${inp('pel.anfKg','Anfangsbestand 01.01. (kg)')}${inp('pel.anfEur','Wert Anfangsbestand (€)')}</div>
+  <div style="margin-top:10px">${D.pel.k.map((k,i)=>`<div style="display:grid;grid-template-columns:1.2fr 1fr 1fr 38px;gap:8px;align-items:end;margin-bottom:6px">${inp(`pel.k.${i}.d`,'Lieferung',{t:'d'})}${inp(`pel.k.${i}.kg`,'Menge (kg)')}${inp(`pel.k.${i}.eur`,'Betrag brutto (€)')}<button class="x" data-act="del" data-p="pel.k" data-x="${i}" aria-label="Lieferung entfernen">×</button></div>`).join('')}
+  <button class="btn ghost" data-act="add" data-p="pel.k">${ic('plus',18)} Lieferung</button></div>
+  <div style="margin-top:10px">${inp('pel.endKg','Endbestand 31.12. (kg) – auch unter Ablesen')}</div>
+  <div class="calc">${liveBox('pel')}</div></div>
+ <div class="cd"><h2>Heizungsstrom <small>WP + Kessel, eigener Zähler</small></h2>
+  <div class="g2" style="gap:10px">${inp('strom.hz.p0','Arbeitspreis bis April (ct/kWh)')}${inp('strom.hz.p1','Arbeitspreis ab Mai (ct/kWh)')}${inp('strom.hz.g0','Grundpreis bis April (€/Monat)')}${inp('strom.hz.g1','Grundpreis ab Mai (€/Monat)')}</div>
+  ${tog('strom.hz.bon','Bonus erhalten (wird abgezogen)')}${D.strom.hz.bon?inp('strom.hz.bv','Bonusbetrag (€)'):''}
+  <div class="calc">${liveBox('hzSum')}</div><p class="hint">Zählerstände trägst du unter Ablesen → Haus &amp; Strom ein.</p></div></div>
+ <div class="cd"><h2>Weitere Heizkosten <small>§ 7 Abs. 2 HeizkostenV · § 35a-Anteil = Arbeitskosten in %</small></h2>
+  ${D.hn.map((h,i)=>`<div style="display:grid;grid-template-columns:2.4fr 1fr .8fr 38px;gap:8px;align-items:end;margin-bottom:6px">${inp(`hn.${i}.n`,'Bezeichnung',{t:'t'})}${inp(`hn.${i}.b`,'Betrag (€)')}${inp(`hn.${i}.p`,'§ 35a %')}<button class="x" data-act="del" data-p="hn" data-x="${i}" aria-label="Position entfernen">×</button></div>`).join('')}
+  <button class="btn ghost" data-act="add" data-p="hn">${ic('plus',18)} Position</button></div>
+ <div class="cd"><h2>Aufteilung</h2>
+  ${tog('hk.selbst','Ich bewohne selbst eine der beiden Wohnungen (HeizkostenV gilt dann nicht, § 2)')}
+  <div class="g3" style="margin-top:6px">${inp('hk.vp','Anteil nach Verbrauch (%)')}</div>
+  <p class="hint">${D.hk.selbst?'Es gilt der Mietvertrag. Steht dort nichts, müssen Kosten mit gemessenem Verbrauch nach Verbrauch verteilt werden (§ 556a Abs. 1 BGB). 70 % Verbrauch / 30 % Fläche ist üblich und gut begründbar.':'Nach §§ 7, 8 HeizkostenV muss der Verbrauchsanteil zwischen 50 und 70 % liegen.'}</p>
+  <div class="f" style="margin-top:12px">Warmwasseranteil bestimmen</div>
+  <div class="seg" style="margin-top:4px">${[['formel','Formel § 9 HeizkostenV'],['wmz','Wärmemengenzähler'],['prozent','Fester Anteil']].map(([m,t])=>`<button data-act="ww" data-x="${m}" class="${D.hk.mode===m?'on':''}">${t}</button>`).join('')}</div>
+  <div class="g4" style="margin-top:10px">${D.hk.mode==='formel'?inp('hk.tw','Warmwassertemperatur (°C)')+inp('hk.hi','Heizwert Pellets (kWh/kg)')+inp('hk.eta','Wirkungsgrad Kessel (%)')+inp('hk.jaz','Jahresarbeitszahl WP'):D.hk.mode==='wmz'?inp('hk.qH','Wärme Heizung (kWh)')+inp('hk.qW','Wärme Warmwasser (kWh)'):inp('hk.wwp','Anteil Warmwasser (%)')}</div>
+  <div class="calc">${liveBox('heat')}</div>
+  ${D.hk.selbst?'':`<div style="margin-top:12px">${tog('info.on','Angaben nach § 6a HeizkostenV in den Brief')}</div>${D.info.on?`<div class="g3">${inp('info.co2p','CO₂ Pellets (g/kWh)')}${inp('info.co2s','CO₂ Strom (g/kWh)')}${inp('info.kontakt','Beratungsstelle',{cls:'wide'})}</div>`:''}`}
+ </div>`,
+
+ kosten:()=>`<div class="top"><h1>Betriebskosten</h1><button class="btn acc" data-act="add" data-p="k">${ic('plus',18)} Position</button></div>
+ <div class="cd"><div class="scroll"><table class="tbl"><thead><tr><th>Kostenart (§ 2 BetrKV)</th><th class="n" style="width:130px">Betrag (€)</th><th style="width:220px">Verteilung</th><th class="n" style="width:80px">§ 35a %</th><th class="n" style="width:130px">Anteile</th><th></th></tr></thead><tbody>
+ ${D.k.map((r,i)=>`<tr><td><input type="text" data-k="k.${i}.n" data-t="t" value="${esc(r.n)}" placeholder="Bezeichnung"></td>
+  <td><input class="num" inputmode="decimal" data-k="k.${i}.b" data-t="n" value="${fv(r.b)}"></td>
+  <td><select data-k="k.${i}.s" data-t="t" class="${/^d\d/.test(r.s)?'d':''}">${Object.entries(KEYS).map(([k,v])=>`<option value="${k}"${k===r.s?' selected':''}>${k==='d0'?'direkt: nur '+esc(uname(D.units[0],0)):k==='d1'?'direkt: nur '+esc(uname(D.units[1],1)):v}</option>`).join('')}</select></td>
+  <td><input class="num" inputmode="decimal" data-k="k.${i}.p" data-t="n" value="${fv(r.p)}"></td>
+  <td class="n" style="font-size:12.5px">${liveBox('bkrow',i)}</td><td><button class="x" data-act="del" data-p="k" data-x="${i}" aria-label="Position entfernen">×</button></td></tr>`).join('')}
+ </tbody></table></div>${liveBox('bksum')}
+ <p class="hint"><b>Direkt</b> = eigener Bescheid für eine Wohnung (z. B. Grundsteuer, Müll): Der Betrag geht zu 100 % an diese Wohnung. Deine eigenen Bescheide für die selbst bewohnte Wohnung musst du nicht eintragen. Nicht umlagefähig sind Verwaltung, Reparaturen und Instandhaltung (§ 1 Abs. 2 BetrKV). Wasser mit Zählern immer „nach Wasserzählern“ verteilen (§ 556a Abs. 1 BGB).</p></div>`,
+
+ abrechnung:()=>{const opts=D.units.map((u,i)=>u.eigen?'':`<button data-act="abr" data-x="${i}" class="${abrSel===String(i)?'on':''}">Brief ${esc(uname(u,i))}</button>`).join('')+`<button data-act="abr" data-x="ov" class="${abrSel==='ov'?'on':''}">Übersicht für dich</button>`;
+  return `<div class="top"><h1>Abrechnung</h1><div class="seg">${opts}</div></div>
+  <div class="cd"><div class="g4">${inp('meta.datum','Datum des Briefs',{t:'d'})}${inp('meta.ziel','Zahlen / erstatten bis',{t:'d'})}<label class="f">Guthaben<select data-k="meta.gmode" data-t="t"><option value="ueb"${D.meta.gmode!=='ver'?' selected':''}>überweise ich zurück</option><option value="ver"${D.meta.gmode==='ver'?' selected':''}>mit der Miete verrechnen</option></select></label>${D.meta.gmode==='ver'?inp('meta.vmon','Verrechnen mit Miete für',{t:'t',ph:'z. B. Februar 2027'}):''}</div><div class="hint">${liveBox('ziel')}Absender und Bankverbindung stehen unter Wohnungen → Vermieter der jeweiligen Wohnung.</div>
+  <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn acc" data-act="printDoc">${ic('printer',18)} Drucken / als PDF speichern</button></div>
+  <p class="hint">Im Druckfenster „Als PDF speichern“ wählen. Das PDF kannst du dann per E-Mail oder Messenger teilen. Frist für den Mieter: Die Abrechnung muss spätestens 12 Monate nach Ende des Abrechnungszeitraums zugehen (§ 556 Abs. 3 BGB).</p></div>
+  ${liveBox('doc')}`},
+
+ strom:()=>{const card=(p,t,sub,c)=>`<div class="cd" style="border-top:5px solid ${c}"><h2>${t} <small>${sub}</small></h2>
+  <div class="g3">${inp(p+'.z0','Stand 01.01.')}${inp(p+'.z1','Stand Wechsel 30.04.')}${inp(p+'.z2','Stand 01.01. Folgejahr')}</div>
+  <div class="g2" style="gap:10px;margin-top:8px">${inp(p+'.p0','Arbeitspreis bis April (ct/kWh)')}${inp(p+'.p1','Arbeitspreis ab Mai (ct/kWh)')}${inp(p+'.g0','Grundpreis bis April (€/Monat)')}${inp(p+'.g1','Grundpreis ab Mai (€/Monat)')}</div>
+  ${tog(p+'.bon','Bonus erhalten?')}${get(D,p+'.bon')?inp(p+'.bv','Bonusbetrag (€)'):''}
+  <div class="calc">${liveBox('csum',p.split('.')[1])}</div></div>`;
+  return `<div class="top"><h1>Mein Strom</h1><span class="pill">${ic('lock',15)} nur für dich · erscheint nicht im Brief</span></div>
+  <div class="g2 wrap">${card('strom.hs','Hausstrom',ownL(),'#9fb0c6')}${card('strom.hz','Heizungsstrom','Wärmepumpe + Pelletkessel','#e76f51')}</div>
+  <div class="cd" style="border-top:5px solid #3d5a80"><h2>Kühlschrank Mieter (Keller)</h2>${tog('strom.ks.on','Kühlschrank-Strom an den Mieter weiterberechnen')}
+  ${D.strom.ks.on?`<div class="g3" style="margin-top:6px">${inp('strom.ks.a','Messgerät Stand 01.01. (kWh)')}${inp('strom.ks.n','Messgerät Stand 01.01. Folgejahr (kWh)')}<div class="f">Kosten<div style="padding-top:12px;font-size:15px;color:var(--ink)">${liveBox('ks')}</div></div></div><p class="hint">Mit dem Durchschnitts-Arbeitspreis des Hausstroms. Steckdosen-Messgeräte sind nicht geeicht: Vereinbare die Abrechnung mit dem Mieter am besten kurz schriftlich.</p>`:''}</div>
+  ${liveBox('strom')}`},
+
+ daten:()=>{const ys=Object.keys(S.y).sort();return `<div class="top"><h1>Daten &amp; Jahr</h1></div>
+ <div class="cd"><h2>Abrechnungsjahr</h2><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end">
+  <label class="f" style="min-width:160px">Jahr wählen<select class="sel" data-act-change="year">${ys.map(y=>`<option${y===S.cur?' selected':''}>${y}</option>`).join('')}</select></label>
+  <button class="btn dark" data-act="newYear">${ic('plus',18)} Jahr ${+ys[ys.length-1]+1} anlegen</button></div>
+  <p class="hint">Übernimmt Wohnungen, Positionen und Preise. Die heutigen Zählerstände werden zu den Vorjahreswerten, der Pellet-Endbestand zum Anfangsbestand.</p></div>
+ <div class="cd"><h2>Speichern und Sicherung</h2>
+  <div class="r" style="border:0"><span>Alle Eingaben und Fotos werden <b>automatisch</b> auf dem Tablet gespeichert, sobald du sie eintippst.</span><span class="chip g">${ic('check',14)} aktiv</span></div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px"><button class="btn dark" data-act="backup">${ic('download',18)} Als Datei auf dem Tablet speichern</button><button class="btn" data-act="share">${ic('upload',18)} Sicherung teilen (OneDrive, Mail)</button><button class="btn" data-act="restore">${ic('upload',18)} Sicherung laden</button></div>
+  <p class="hint">„Als Datei auf dem Tablet speichern“ legt eine Sicherungsdatei mit allen Jahren und Fotos im Ordner <b>Downloads</b> ab. Damit bist du auch geschützt, falls die App gelöscht wird. Mit „Sicherung laden“ holst du sie zurück oder auf ein neues Gerät.</p>${navStore()}</div>
+ <div class="cd"><h2>Zurücksetzen</h2><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" data-act="startEmpty">Jahr ${esc(S.cur)} leeren</button>${ys.length>1?`<button class="btn" data-act="delYear">Jahr ${esc(S.cur)} löschen</button>`:''}</div></div>
+ <p class="hint">MietTea · Version ${VERSION}</p>`}
+};
+
+function navStore(){const lb=localStorage.getItem(LS+'-lastbackup');return `<p class="hint">${lb?'Letzte Sicherungsdatei: '+new Date(lb).toLocaleString('de-DE',{dateStyle:'medium',timeStyle:'short'}):'Noch keine Sicherungsdatei erstellt.'} <span id="persistTxt"></span></p>`}
+function persistInfo(){if(navigator.storage&&navigator.storage.persisted)navigator.storage.persisted().then(p=>{const el=$('persistTxt');if(el)el.textContent=p?'Der Speicher ist dauerhaft geschützt.':'Tipp: App installieren, damit Android den Speicher dauerhaft schützt.'}).catch(()=>{})}
+/* ---------- Anzeigen ---------- */
+function live(){R=calc(D);document.querySelectorAll('#main [data-live]').forEach(el=>{const h=LIVE[el.dataset.live](el.dataset.arg);if(el.innerHTML!==h)el.innerHTML=h})}
+function render(keepScroll=true){
+ const m=$('main'),st=m.scrollTop;
+ m.innerHTML=VIEWS[view]();live();
+ if(keepScroll)m.scrollTop=st;
+ document.querySelectorAll('.nv').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
+ markPhotos();persistInfo();
+}
+function go(v){view=v;render(false);$('main').scrollTop=0}
+function write(el){const t=el.dataset.t,k=el.dataset.k;const v=t==='c'?el.checked:t==='n'?pn(el.value):el.value;set(D,k,v);if(S.sample&&k!=='meta.datum'){}save()}
+const main=$('main');
+main.addEventListener('input',e=>{const el=e.target.closest('[data-k]');if(!el||el.dataset.t==='c'||el.tagName==='SELECT')return;write(el);live()});
+main.addEventListener('change',e=>{
+ const el=e.target;
+ if(el.dataset.actChange==='year'){saveNow();S.cur=el.value;D=S.y[S.cur];abrSel=String(Math.max(0,D.units.findIndex(u=>!u.eigen)));saveNow();render();say('Jahr '+S.cur);return}
+ const k=el.closest('[data-k]');if(!k)return;write(k);
+ if(k.dataset.t==='c'||k.tagName==='SELECT'||k.dataset.full){if(k.dataset.k.endsWith('.eigen')){abrSel=String(Math.max(0,D.units.findIndex(u=>!u.eigen)))}render()}
+ else if(k.dataset.t==='n'&&k.value!==''){const v=pn(k.value);k.value=v==null?'':fv(v);if(/\.n$|\.nr$/.test(k.dataset.k)&&/units|haus/.test(k.dataset.k))render()}
+ else if(/^units\.\d\.(name|mieter)$/.test(k.dataset.k))render()
+});
+document.addEventListener('click',async e=>{
+ const nv=e.target.closest('.nv');if(nv){go(nv.dataset.v);return}
+ const b=e.target.closest('[data-act]');if(!b)return;
+ const a=b.dataset.act;
+ if(a==='go')go(b.dataset.v);
+ else if(a==='trend'){trendM=b.dataset.x;live()}
+ else if(a==='abl'){ablTab=b.dataset.x;render()}
+ else if(a==='wo'){woTab=b.dataset.x;render()}
+ else if(a==='abr'){abrSel=b.dataset.x;render()}
+ else if(a==='ww'){D.hk.mode=b.dataset.x;save();render()}
+ else if(a==='add'){const arr=get(D,b.dataset.p);arr.push(b.dataset.p==='k'?{n:'',b:null,s:'d0',p:0}:b.dataset.p==='hn'?{n:'',b:null,p:0}:{d:'',kg:null,eur:null});save();render();const ins=main.querySelectorAll(`[data-k^="${b.dataset.p}.${arr.length-1}."]`);if(ins[0])ins[0].focus()}
+ else if(a==='del'){const arr=get(D,b.dataset.p),i=+b.dataset.x,it=arr[i];if(it&&(it.n||num(it.b)||num(it.kg))&&!confirm(`„${it.n||'Lieferung'}“ entfernen?`))return;arr.splice(i,1);save();render()}
+ else if(a==='printDoc'){printHtml(abrSel==='ov'?ownerSheet(calc(D)):letter(calc(D),+abrSel))}
+ else if(a==='printProt'){printHtml(await protocol())}
+ else if(a==='printStrom'){printHtml(stromSheet(calc(D)))}
+ else if(a==='photo'){photoPath=b.dataset.p;const v=await pGet(pk(photoPath)).catch(()=>null);if(v){$('vImg').src=v;$('viewer').classList.add('show')}else $('photoIn').click()}
+ else if(a==='vClose')$('viewer').classList.remove('show');
+ else if(a==='vNew'){$('viewer').classList.remove('show');$('photoIn').click()}
+ else if(a==='vDel'){if(!confirm('Foto löschen?'))return;await pDel(pk(photoPath));$('viewer').classList.remove('show');markPhotos();say('Foto gelöscht')}
+ else if(a==='startEmpty'){if(!confirm(S.sample?'Beispielwerte löschen und mit leeren Feldern starten?':`Alle Werte für ${S.cur} leeren?`))return;const y=S.sample?String(new Date().getFullYear()-1):S.cur;if(S.sample){S={cur:y,y:{}}}S.y[y]=blankYear(y);S.cur=y;D=S.y[y];abrSel='0';saveNow();go('wohnungen');say('Leeres Jahr '+y+' angelegt')}
+ else if(a==='newYear'){const ys=Object.keys(S.y).sort(),last=ys[ys.length-1],ny=String(+last+1);S.y[ny]=carry(S.y[last],ny);S.cur=ny;D=S.y[ny];delete S.sample;saveNow();render();say(`Jahr ${ny} angelegt`)}
+ else if(a==='delYear'){if(!confirm(`Jahr ${S.cur} mit allen Werten löschen? Das lässt sich nicht rückgängig machen.`))return;delete S.y[S.cur];S.cur=Object.keys(S.y).sort().pop();D=S.y[S.cur];saveNow();render();say('Jahr gelöscht')}
+ else if(a==='backup')backup(false);
+ else if(a==='share')backup(true);
+ else if(a==='restore')$('loadIn').click();
+});
+let photoPath='';
+$('photoIn').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{await pPut(pk(photoPath),await shrink(f));markPhotos();say('Foto gespeichert')}catch(x){say('Foto konnte nicht gespeichert werden')}});
+$('viewer').addEventListener('click',e=>{if(e.target.id==='viewer')$('viewer').classList.remove('show')});
+
+function carry(o,y){
+ const R0=calc(o),n=clone(o);
+ n.meta={...n.meta,von:`${y}-01-01`,bis:`${y}-12-31`,datum:'',ablese:`${y}-12-31`};
+ n.units.forEach((u,i)=>{u.vjHz=R0.U[i].hz||null;u.vjK=Math.round(R0.hk[i].sum*100)/100||null;for(const k of['ww','kw','wmz']){u.m[k].a=u.m[k].n;u.m[k].n=null}if(u.aus){u.mieter='';u.anrede=''}u.ein='';u.aus='';u.mon=12});
+ n.haus.hw.a=n.haus.hw.n;n.haus.hw.n=null;
+ for(const c of['hs','hz']){const x=n.strom[c];x.z0=x.z2;x.z1=null;x.z2=null;x.p0=x.p1;x.g0=x.g1;x.bon=false;x.bv=null}
+ n.strom.ks.a=n.strom.ks.n;n.strom.ks.n=null;
+ n.pel={anfKg:o.pel.endKg,anfEur:Math.round(num(o.pel.endKg)*R0.avg*100)/100,endKg:null,k:[]};
+ n.hn.forEach(h=>h.b=null);n.k.forEach(r=>r.b=null);
+ return n;
+}
+
+/* ---------- Drucken, Sichern ---------- */
+function printHtml(h){$('printArea').innerHTML=h;const imgs=[...$('printArea').querySelectorAll('img')];Promise.all(imgs.map(i=>i.complete?0:new Promise(r=>{i.onload=i.onerror=r}))).then(()=>setTimeout(()=>window.print(),60))}
+async function backup(share){
+ saveNow();
+ const data={app:'nebenkosten',v:1,saved:new Date().toISOString(),state:S,photos:await pAll().catch(()=>({}))};
+ const name=`MietTea-Sicherung-${today()}.json`,file=new File([JSON.stringify(data)],name,{type:'application/json'});
+ if(share&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:name});say('Sicherung geteilt');return}catch(e){if(e.name==='AbortError')return}}
+ const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);localStorage.setItem(LS+'-lastbackup',new Date().toISOString());say('Sicherung im Ordner Downloads gespeichert');
+}
+$('loadIn').addEventListener('change',async e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ try{const d=JSON.parse(await f.text());if(d.app!=='nebenkosten'||!d.state||!d.state.y)throw 0;
+  if(!confirm(`Sicherung vom ${new Date(d.saved).toLocaleString('de-DE')} laden? Die aktuellen Daten auf diesem Gerät werden ersetzt.`))return;
+  S=d.state;for(const k in S.y)normYear(S.y[k]);D=S.y[S.cur];for(const[k,v]of Object.entries(d.photos||{}))await pPut(k,v);saveNow();render();say('Sicherung geladen')}
+ catch(x){say('Diese Datei ist keine MietTea-Sicherung.')}
+});
+let toastT=0;function say(t){const el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('show'),2600)}
+
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){
+ navigator.serviceWorker.register('sw.js').then(()=>{$('offTxt').textContent='offline bereit'}).catch(()=>{});
+}
+render(false);
+</script>
+</body>
+</html>
